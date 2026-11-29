@@ -18,35 +18,44 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # Reads the pnpm version from packageManager in package.json; there is no
+      # `version:` input to drift from the pin.
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - name: Verify package-lock.json is in sync
+      - name: Verify pnpm-lock.yaml is in sync
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          git diff --exit-code -- package-lock.json
+          pnpm install --lockfile-only --ignore-scripts
+          git diff --exit-code -- pnpm-lock.yaml
 
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      # Must precede setup-node: its `cache: pnpm` shells out to pnpm.
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-          cache: npm
-      - run: npm ci
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       # The suite a developer runs, unmodified: tests/cli.entry.test.ts already
       # builds dist/ for its own assertions.
-      - run: npm run typecheck && npm test
+      - run: pnpm typecheck && pnpm test
       # The plain build, plus the only check that the published tarball really
       # carries dist/ and skills/ — a broken "files" array ships an empty package.
-      - run: npm run build
+      - run: pnpm build
       - name: Assert the tarball carries dist/ and skills/
         run: |
-          npm pack --dry-run 2>&1 | tee /tmp/pack.log
-          # Anchored to the `npm notice` contents lines: the unanchored string also
-          # appears in tsup's build echo above, which would make this assertion pass
-          # for a tarball that does not contain the file.
-          grep -qE "^npm notice .*dist/cli\.js" /tmp/pack.log
-          grep -qE "^npm notice .*skills/mediagen/SKILL\.md" /tmp/pack.log
+          # The real tarball, not `--dry-run --json`: the packed file list is what
+          # ships, and `--json` interleaves lifecycle output (prepack builds dist/)
+          # with its JSON, so a single JSON.parse cannot be trusted.
+          pnpm pack --pack-destination /tmp
+          tarball=$(ls /tmp/*.tgz)
+          tar -tzf "$tarball" > /tmp/pack-files.txt
+          # Anchored at both ends: a match must be that exact path, so a tarball
+          # carrying only e.g. dist/cli.js.map cannot satisfy it.
+          grep -qE '(^|/)dist/cli\.js$' /tmp/pack-files.txt
+          grep -qE '(^|/)skills/mediagen/SKILL\.md$' /tmp/pack-files.txt
