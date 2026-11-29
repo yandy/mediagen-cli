@@ -243,11 +243,14 @@ OpenAI 兼容端点（`compatible-mode`）只在业务空间专属域名上提�
 ## 开发
 
 ```bash
-npm install
-npm run build    # tsup -> dist/cli.js
-npm test         # vitest，完全离线：所有地方的 fetch 都被打桩
-npm run dev -- image generate --help
+pnpm install
+pnpm build    # tsup -> dist/cli.js
+pnpm test     # vitest，完全离线：所有地方的 fetch 都被打桩
+pnpm dev -- image generate --help
 ```
+
+本仓库使用 pnpm，版本由 `package.json` 的 `packageManager` 钉住（对齐安装：
+`npm i -g pnpm@12`）。
 
 测试统一放在 `tests/`：一个模块一个文件，从 `../src/` 引入，不再与源码同目录；
 `vitest.config.ts` 只收集 `tests/**/*.test.ts`，`tsc --noEmit` 也一并检查它们。
@@ -264,7 +267,7 @@ npm run dev -- image generate --help
 后面的那个端点文件名。
 
 发布：打一个 `vX.Y.Z` 的 GitHub Release，Actions 会自动发布 —— 见
-`docs/guides/release.md`（发布的是 `dist/` 和 `skills/`，CI 每次 push 都会跑
-`npm pack --dry-run`）。设计文档在 `docs/superpowers/specs/`。
+`docs/guides/release.md`（发布的是 `dist/` 和 `skills/`，CI 每次 push 都会打 tarball
+并断言两者都在里面）。设计文档在 `docs/superpowers/specs/`。
 
 MIT

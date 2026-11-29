@@ -269,11 +269,14 @@ the budget, and the download has its own 600 s and is not counted against it.
 ## Development
 
 ```bash
-npm install
-npm run build    # tsup -> dist/cli.js
-npm test         # vitest, fully offline: fetch is stubbed everywhere
-npm run dev -- image generate --help
+pnpm install
+pnpm build    # tsup -> dist/cli.js
+pnpm test     # vitest, fully offline: fetch is stubbed everywhere
+pnpm dev -- image generate --help
 ```
+
+This repo uses pnpm, pinned by `packageManager` in `package.json` (`npm i -g pnpm@12` to
+match).
 
 Tests live in `tests/` — one file per module, imported from `../src/` — and never
 beside the sources; `vitest.config.ts` picks up `tests/**/*.test.ts` and nothing else.
@@ -292,7 +295,7 @@ unmasked key. A provider speaking an existing dialect needs no code — only a
 dialect appends to `base_url`.
 
 Release: cut a `vX.Y.Z` GitHub Release and Actions publishes it — see
-`docs/guides/release.md` (`dist/` and `skills/` are what ships, and CI runs
-`npm pack --dry-run` on every push). Design docs live in `docs/superpowers/specs/`.
+`docs/guides/release.md` (`dist/` and `skills/` are what ships, and CI packs the tarball
+and asserts both are in it on every push). Design docs live in `docs/superpowers/specs/`.
 
 MIT

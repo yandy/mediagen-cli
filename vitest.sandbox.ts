@@ -26,7 +26,7 @@ const before = new Set(fs.readdirSync(repoRoot));
 afterAll(() => {
   const added = fs.readdirSync(repoRoot).filter((entry) => !before.has(entry));
   // Ignored paths are build output and scratch (dist/, .worktrees/, …); anything
-  // else would show up in `git status` after a plain `npm test`.
+  // else would show up in `git status` after a plain `pnpm test`.
   const leftovers = added.filter((entry) => !isIgnored(entry));
   fs.rmSync(sandbox, { recursive: true, force: true });
 
