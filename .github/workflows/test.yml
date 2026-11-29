@@ -19,16 +19,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      # One step for pnpm and Node: pnpm/setup verifies the pnpm binary against
-      # npm's signature, caches the store and the pnpm executable, and carries
-      # pnpm's lockfile-verification cache. `install: false` keeps the install a
-      # named step, so a failure says which command failed.
+      # One step: pnpm and Node 24, the store cache, and a frozen install that
+      # fails when pnpm-lock.yaml is missing or out of date with package.json.
       - uses: pnpm/setup@v3
         with:
           runtime: node@24
           cache: true
-          install: false
-      - run: pnpm install --frozen-lockfile
+          require-lockfile: true
       # The suite a developer runs, unmodified: tests/cli.entry.test.ts already
       # builds dist/ for its own assertions.
       - run: pnpm typecheck && pnpm test

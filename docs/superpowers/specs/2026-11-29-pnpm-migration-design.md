@@ -49,10 +49,10 @@ other test spawns `npm`.
    entries into this file as placeholders, and each one gets `true` only after reading what
    its script does.
 4. **`.github/workflows/test.yml`**
-   - Both jobs get pnpm and Node from one `pnpm/setup@v3` step (`runtime: node@24`,
-     `cache: true`, `install: false`), followed by an explicit `pnpm install
-     --frozen-lockfile`. `install: false` keeps the install a named step so a
-     failure says which command failed.
+   - One `pnpm/setup@v3` step supplies pnpm, Node 24 and the store cache, and runs the
+     install itself: `runtime: node@24`, `cache: true`, `require-lockfile: true` (which is
+     `pnpm install --frozen-lockfile`, plus a hard failure when the lockfile is absent, so
+     it cannot silently resolve unpinned dependencies).
    - The former `lockfile-sync` job is deleted. It existed because `npm ci`'s
      "lockfile out of sync" message was unhelpful; `pnpm install --frozen-lockfile`
      names the dependency and both specifiers (`ERR_PNPM_OUTDATED_LOCKFILE`), so the
@@ -65,14 +65,15 @@ other test spawns `npm`.
      `--dry-run --json` was rejected: pnpm's docs say `--json` leaves lifecycle output
      (prepack builds `dist/`) interleaved with the JSON, so a single `JSON.parse` of
      stdout is not safe.
-5. **`.github/workflows/publish.yml`** — the same `pnpm/setup@v3` step (`install: false`,
-   no `cache:`: a release runs it once), then `pnpm install --frozen-lockfile`, `pnpm
-   test`, `pnpm publish --provenance --no-git-checks`. `registry-url` went away with
-   `actions/setup-node`: the registry comes from `publishConfig` in `package.json` and the
-   credential is the OIDC token, not a `.npmrc` entry. The version check against the
+5. **`.github/workflows/publish.yml`** — the same `pnpm/setup@v3` step with
+   `require-lockfile: true` and no `cache:` (a release saves a store nothing reuses, and a
+   restore only hits when the same lockfile was tested under the same key), then the tag
+   check, `pnpm test`, and `pnpm publish --provenance --no-git-checks`. `registry-url` went
+   away with `actions/setup-node`: the registry comes from `publishConfig` in `package.json`
+   and the credential is the OIDC token, not a `.npmrc` entry. The version check against the
    release tag, and the OIDC `id-token: write` permission, are unchanged. `--no-git-checks`
    is required: pnpm validates that the working tree is clean before publishing, and the
-   install that runs one step earlier should not be able to fail the release on a file it
+   install that ran one step earlier should not be able to fail the release on a file it
    touched.
 6. **Docs** — `README.md` and `README.zh-CN.md` development sections (`pnpm install`,
    `pnpm build`, `pnpm dev -- image generate --help`, and the `pnpm pack --dry-run` line),
@@ -96,6 +97,12 @@ release notes point users at. Its cost: it needs pnpm >= 11 (this repo pins 12.2
 Node arrives through `pnpm runtime set` rather than the Actions tool cache. `install:
 false` keeps the install explicit, and since the switch landed while a push was pending,
 the round trips were the same.
+
+Revised again before merge, on the user's call: the setup step now also runs the install
+(`require-lockfile: true`; no `install: false`, no separate `pnpm install --frozen-lockfile`
+step). My `install: false` reasoning was that a named step attributes a failure better, but
+the failing step prints pnpm's own error either way, and `require-lockfile` adds a guard I
+did not have: with no lockfile at all it fails instead of resolving unpinned dependencies.
 
 **The publish command.** A: keep `npm publish --provenance`, install with pnpm. B: `pnpm
 publish --provenance --no-git-checks`. B was chosen — one package manager in the docs,
