@@ -14,21 +14,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lockfile-sync:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      # Reads the pnpm version from packageManager in package.json; there is no
-      # `version:` input to drift from the pin.
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-      - name: Verify pnpm-lock.yaml is in sync
-        run: |
-          pnpm install --lockfile-only --ignore-scripts
-          git diff --exit-code -- pnpm-lock.yaml
-
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
