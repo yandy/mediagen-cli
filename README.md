@@ -295,7 +295,8 @@ unmasked key. A provider speaking an existing dialect needs no code — only a
 dialect appends to `base_url`.
 
 Release: cut a `vX.Y.Z` GitHub Release and Actions publishes it — see
-`docs/guides/release.md` (`dist/` and `skills/` are what ships, and CI packs the tarball
-and asserts both are in it on every push). Design docs live in `docs/superpowers/specs/`.
+`docs/guides/release.md` (`dist/` and `skills/` are what ships; CI packs the tarball and
+asserts both are in it on every push to `main` and every pull request against `main`).
+Design docs live in `docs/superpowers/specs/`.
 
 MIT

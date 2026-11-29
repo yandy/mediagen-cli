@@ -267,7 +267,7 @@ pnpm dev -- image generate --help
 后面的那个端点文件名。
 
 发布：打一个 `vX.Y.Z` 的 GitHub Release，Actions 会自动发布 —— 见
-`docs/guides/release.md`（发布的是 `dist/` 和 `skills/`，CI 每次 push 都会打 tarball
-并断言两者都在里面）。设计文档在 `docs/superpowers/specs/`。
+`docs/guides/release.md`（发布的是 `dist/` 和 `skills/`；推送到 `main` 或以 `main` 为目标的 PR
+都会打 tarball 并断言两者在里面）。设计文档在 `docs/superpowers/specs/`。
 
 MIT

@@ -53,9 +53,11 @@ gh run watch
 - 失败的 Release 不能原地重跑：版本号一旦发出去就不能复用（`E403`），改
   `package.json` 升个号，再建新 Release。
 - 应急的本地发布：`npm login`（security key 2FA）+ `npm publish` 仍然可用，但没有
-  provenance，npm 包页不会显示 "Built and signed on GitHub Actions"。走这条路时，
-  `publish.yml` 最后那条 `pnpm publish --provenance --no-git-checks` 换成
-  `npm publish --provenance`（install / test 那几步不用动）。
+  provenance，npm 包页不会显示 "Built and signed on GitHub Actions"。
+- 应急的 CI 发布：如果 `pnpm publish` 那一步在 Release 里挂了，把 `publish.yml` 最后一条
+  `pnpm publish --provenance --no-git-checks` 换成 `npm publish --provenance`（install /
+  test 那几步不用动），然后升号重建 Release。这是两条不同的路子：本地发布不碰 workflow，
+  CI 发布才要改。
 - CI（`.github/workflows/test.yml`）在 `push` 到 `main` 和所有 PR 上跑，只在
   `ubuntu-latest` + Node 24。Windows 不在矩阵里：`tests/cli.entry.test.ts` 直接 spawn
   npm 的 `.bin` shim，Windows 上那是 `.cmd`，不是一次矩阵配置能解决的。
