@@ -1,7 +1,8 @@
 # 发布新版本
 
 发布由 GitHub Actions 完成：创建 GitHub Release（tag 格式 `vX.Y.Z`）触发
-`.github/workflows/publish.yml`，执行 `npm ci` + `npm test` + `npm publish --provenance`。
+`.github/workflows/publish.yml`，执行 `pnpm install --frozen-lockfile` + `pnpm test` +
+`pnpm publish --provenance`。
 认证走 OIDC trusted publishing，仓库里没有任何 npm token，发布机上也不需要 2FA。
 
 发布到：`@yandy0725/mediagen-cli@X.Y.Z`（public access，带 provenance 签名）。
@@ -21,11 +22,11 @@ npmjs.com → `@yandy0725/mediagen-cli` → Settings → Trusted Publisher → G
 
 ```bash
 # 1. 确认全部通过（CI 也会跑，但发布前自己看一眼）
-npm run typecheck && npm test
+pnpm typecheck && pnpm test
 
 # 2. 升级版本号并提交（不打 tag）
-npm version <x.y.z> --no-git-tag-version
-git add package.json package-lock.json
+pnpm version <x.y.z> --no-git-tag-version
+git add package.json pnpm-lock.yaml
 git commit -m "v<x.y.z>"
 COMMIT=$(git rev-parse HEAD)
 
@@ -46,16 +47,21 @@ gh run watch
 - `gh release create` 自己建 tag，不需要手动 `git tag`；`--target` 确保 tag 落在升版本
   的那个 commit 上。只 `git tag` + `git push --tags` 不会触发发布 —— 触发事件是
   `release: published`。
-- 发布后 npm registry 约 5 分钟后才可见：`npm publish` 返回 202 并提示
+- 发布后 npm registry 约 5 分钟后才可见：`pnpm publish` 返回 202 并提示
   "being processed and may take a few minutes"，此时 `npm view` 拿到 404 不代表失败，
   过几分钟再查。
 - 失败的 Release 不能原地重跑：版本号一旦发出去就不能复用（`E403`），改
   `package.json` 升个号，再建新 Release。
 - 应急的本地发布：`npm login`（security key 2FA）+ `npm publish` 仍然可用，但没有
   provenance，npm 包页不会显示 "Built and signed on GitHub Actions"。
+- 应急的 CI 发布：如果 `pnpm publish` 那一步在 Release 里挂了，把 `publish.yml` 最后一条
+  `pnpm publish --provenance --no-git-checks` 换成 `npm publish --provenance`（install /
+  test 那几步不用动），然后升号重建 Release。这是两条不同的路子：本地发布不碰 workflow，
+  CI 发布才要改。
 - CI（`.github/workflows/test.yml`）在 `push` 到 `main` 和所有 PR 上跑，只在
   `ubuntu-latest` + Node 24。Windows 不在矩阵里：`tests/cli.entry.test.ts` 直接 spawn
   npm 的 `.bin` shim，Windows 上那是 `.cmd`，不是一次矩阵配置能解决的。
 - tarball 必须带 `skills/`：`mediagen skills install` 是从已安装的包里读技能再拷出去的。
-  CI 里的 `npm pack --dry-run` 断言（`.github/workflows/test.yml`）盖这一条，发布前确认它是绿的；
-  `tests/cli.entry.test.ts` 另有一条离线的断言盯着 `files` 里的 `skills`。
+  CI 里 `pnpm pack` 之后对 tarball 内容的断言（`.github/workflows/test.yml`）盖这一条，
+  发布前确认它是绿的；`tests/cli.entry.test.ts` 另有一条离线的断言盯着 `files` 里的
+  `skills`。

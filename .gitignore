@@ -18,7 +18,10 @@ coverage/
 .pi/
 docs/superpowers/plans/
 
-# npm pack output
+# npm lockfile: this repo installs with pnpm (see packageManager in package.json)
+/package-lock.json
+
+# package tarballs (npm/pnpm pack output)
 *.tgz
 
 # superpowers scratch (ledgers, briefs)

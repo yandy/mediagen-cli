@@ -1,0 +1,8 @@
+# pnpm 11 replaced `onlyBuiltDependencies` with an explicit map and fails an
+# install that reaches an unreviewed dependency build script
+# (`ERR_PNPM_IGNORED_BUILDS`). esbuild — reached through tsup and vitest — is
+# the only dependency here that declares one: `"postinstall": "node install.js"`,
+# which validates the platform binary its optional dependency installed.
+# An unlisted package is not built; it is not trusted either.
+allowBuilds:
+  esbuild: true
