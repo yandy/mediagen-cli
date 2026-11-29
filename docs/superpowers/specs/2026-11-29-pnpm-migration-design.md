@@ -49,24 +49,31 @@ other test spawns `npm`.
    entries into this file as placeholders, and each one gets `true` only after reading what
    its script does.
 4. **`.github/workflows/test.yml`**
-   - `lockfile-sync` job: `npm install --package-lock-only` → `pnpm install --lockfile-only
-     --ignore-scripts`, `git diff --exit-code -- pnpm-lock.yaml`. The job keeps its purpose
-     — name the stale-lockfile failure before the test job does.
-   - Both jobs get `pnpm/action-setup@v6` **before** `actions/setup-node@v7`; the action
-     reads `packageManager`, so no `version:` input is duplicated. `cache: npm` becomes
-     `cache: pnpm`, which only works once pnpm is on `PATH` — hence the order.
-   - `npm ci` → `pnpm install --frozen-lockfile`; `npm run typecheck && npm test` →
-     `pnpm typecheck && pnpm test`; `npm run build` → `pnpm build`.
-   - The tarball assertion stops grepping `npm notice` lines. `pnpm pack --dry-run --json`
-     prints the tarball and its contents as JSON, so the check parses that with `node -e`
-     and looks for `dist/cli.js` and `skills/mediagen/SKILL.md`. The old comment about
-     anchoring the grep on `npm notice` goes away with it.
-5. **`.github/workflows/publish.yml`** — `pnpm/action-setup@v6` + `pnpm install
-   --frozen-lockfile` + `pnpm test`, then `pnpm publish --provenance --no-git-checks`.
-   The version check against the release tag, and the OIDC `id-token: write` permission,
-   are unchanged. `--no-git-checks` is required: pnpm validates that the working tree is
-   clean before publishing, and the install that runs one step earlier should not be able
-   to fail the release on a file it touched.
+   - Both jobs get pnpm and Node from one `pnpm/setup@v3` step (`runtime: node@24`,
+     `cache: true`, `install: false`), followed by an explicit `pnpm install
+     --frozen-lockfile`. `install: false` keeps the install a named step so a
+     failure says which command failed.
+   - The former `lockfile-sync` job is deleted. It existed because `npm ci`'s
+     "lockfile out of sync" message was unhelpful; `pnpm install --frozen-lockfile`
+     names the dependency and both specifiers (`ERR_PNPM_OUTDATED_LOCKFILE`), so the
+     separate diff job was only buying a canonical-form check for a whole extra job.
+   - `pnpm run typecheck && pnpm test` → `pnpm typecheck && pnpm test`; `pnpm run
+     build` → `pnpm build`.
+   - The tarball assertion stops grepping `npm notice` lines. `pnpm pack --out
+     /tmp/packed.tgz` writes the real tarball, `tar -tzf` lists it, and one `node -e`
+     reports every missing path (`::error::tarball is missing: …`) before exiting.
+     `--dry-run --json` was rejected: pnpm's docs say `--json` leaves lifecycle output
+     (prepack builds `dist/`) interleaved with the JSON, so a single `JSON.parse` of
+     stdout is not safe.
+5. **`.github/workflows/publish.yml`** — the same `pnpm/setup@v3` step (`install: false`,
+   no `cache:`: a release runs it once), then `pnpm install --frozen-lockfile`, `pnpm
+   test`, `pnpm publish --provenance --no-git-checks`. `registry-url` went away with
+   `actions/setup-node`: the registry comes from `publishConfig` in `package.json` and the
+   credential is the OIDC token, not a `.npmrc` entry. The version check against the
+   release tag, and the OIDC `id-token: write` permission, are unchanged. `--no-git-checks`
+   is required: pnpm validates that the working tree is clean before publishing, and the
+   install that runs one step earlier should not be able to fail the release on a file it
+   touched.
 6. **Docs** — `README.md` and `README.zh-CN.md` development sections (`pnpm install`,
    `pnpm build`, `pnpm dev -- image generate --help`, and the `pnpm pack --dry-run` line),
    and `docs/guides/release.md` (`pnpm install --frozen-lockfile`, `pnpm test`,
@@ -78,11 +85,17 @@ other test spawns `npm`.
 ## Approaches
 
 **Where pnpm comes from in CI.** A: `pnpm/action-setup@v6` alongside the existing
-`actions/setup-node@v7`. B: `pnpm/setup@v3`, a newer single step that installs pnpm *and*
-Node and can enforce `require-lockfile`. A wins: it is a two-line addition to a workflow
-shape that already works, `actions/setup-node@v7` stays under Dependabot's existing
-`github-actions` rule, and B's `pnpm runtime` path plus its disabled context-aware shims is
-a second migration riding along with this one.
+`actions/setup-node@v7`. B: `pnpm/setup@v3`, one step that installs pnpm *and* Node.
+B was chosen, after A had been picked first and shipped green. A's appeal was that it is a
+two-line addition to a workflow shape that already works; what it costs is the ordering
+footgun (`cache: pnpm` cannot work before pnpm exists, which needed a comment in both
+files), a store-only cache, and a plain download of the pnpm binary. B verifies that
+binary against npm's signature and checksum, caches the store *and* the pnpm executable,
+carries pnpm 11+'s lockfile-verification cache, and is what `pnpm/action-setup`'s own
+release notes point users at. Its cost: it needs pnpm >= 11 (this repo pins 12.23.0) and
+Node arrives through `pnpm runtime set` rather than the Actions tool cache. `install:
+false` keeps the install explicit, and since the switch landed while a push was pending,
+the round trips were the same.
 
 **The publish command.** A: keep `npm publish --provenance`, install with pnpm. B: `pnpm
 publish --provenance --no-git-checks`. B was chosen — one package manager in the docs,

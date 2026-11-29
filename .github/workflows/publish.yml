@@ -16,13 +16,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.release.tag_name }}
-      # Must precede setup-node: the pnpm version comes from packageManager, and
-      # setup-node's registry-url is read by pnpm.
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      # pnpm and Node in one step. No `cache:`: a release runs this once, so
+      # there is nothing to reuse. The registry comes from publishConfig in
+      # package.json, and the credential is the OIDC token, not a .npmrc entry.
+      - uses: pnpm/setup@v3
         with:
-          node-version: "24"
-          registry-url: https://registry.npmjs.org
+          runtime: node@24
+          install: false
       # One package, one version: a Release cut from a commit whose package.json
       # still says 0.1.0 would publish the wrong number under the right tag.
       - name: Verify the release tag matches package.json
