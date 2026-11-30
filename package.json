@@ -41,6 +41,7 @@
     "typecheck": "tsc --noEmit",
     "pretest": "pnpm run build",
     "test": "vitest run",
+    "coverage": "pnpm run build && vitest run --coverage",
     "dev": "pnpm run build && node dist/cli.js",
     "dev:build": "tsc -w -p tsconfig.build.json",
     "dev:run": "node --watch dist/cli.js",
@@ -65,6 +66,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^5.1.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }

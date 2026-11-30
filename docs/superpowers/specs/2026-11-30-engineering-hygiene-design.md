@@ -214,7 +214,9 @@ Matrix: `node-version: [22.18, 24]` crossed with the two OSes. Four jobs. The fl
 ["text-summary"], thresholds: { … } }`.
 
 Threshold policy: run it once on this branch, then set each of the four thresholds to the
-measured value rounded **down** to the nearest integer minus one point of slack. No
+measured value rounded **down** to the nearest integer minus one point of slack. Measured on
+2026-11-30 over `src/**/*.ts`: statements 94.9, branches 89.05, functions 96.06, lines 96.63
+→ thresholds 93 / 88 / 95 / 95. No
 aspirational numbers — a threshold that requires new tests to be written before any refactor
 lands is a threshold that gets lowered the first time it blocks something. CI runs
 `pnpm run coverage` in place of `pnpm test` on the ubuntu/24 job only (one job measures;
