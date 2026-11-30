@@ -240,6 +240,36 @@ not going to flip a security setting on your repository as a side effect of a co
 Either you enable it under Settings → Code security, or say the word and I run the one `gh api`
 call in this branch's final step.
 
+## What the first Windows run found
+
+Twenty failures in seven files, every one of them an assumption that had never been executed
+because the suite had only ever run on ubuntu. Recorded here because the next person to touch
+this matrix should know the four shapes:
+
+- **`os.homedir()` reads `USERPROFILE` on Windows, not `HOME`.** `vitest.sandbox.ts` moved
+  only `HOME`, so isolation held on one platform and read the developer's real profile on the
+  other. It now moves both, and the five tests that swap `HOME` for a fake one set both.
+  `tests/sandbox.test.ts` had asserted `homedir() !== os.userInfo().homedir`, which is
+  vacuous there (both read `USERPROFILE`); it asserts `homedir()` is inside the sandbox now.
+- **A Windows path is not a TOML basic string.** `C:\Users` is an invalid `\U` escape, so a
+  test that interpolated a path into `config.toml` wrote a file `loadConfig` refused. Fixed
+  by using the product's own `tomlBasicString`, which is the only escaper in the repo.
+- **POSIX modes have no Windows equivalent.** `0600`/`0700` assertions and a `chmod 0555`
+  "cannot write" test are `skipIf(win32)`, with the reason beside them — not deleted, since
+  they are real guarantees on the platforms that have modes.
+- **A hard-coded `/` is absolute on POSIX only.** One video-output regex and five
+  `resolveOutDir` fixtures used literal POSIX absolutes; they are built from `path.sep` and
+  `path.parse(cwd).root` now.
+
+Two more, in the machinery rather than the assertions:
+
+- **`%~dp0` only resolves within a drive.** The Windows `.cmd` fixture targets the checkout
+  with `%~dp0`-relative paths when the hop stays on one drive and falls back to an absolute
+  target when it does not — GitHub's windows runners check the repo out on `D:` with `TEMP`
+  on `C:`, and npm never meets the case because `node_modules` sits beside the package.
+- **biome writes LF; a Windows checkout materialises CRLF.** Lint then reports one formatting
+  error per file (49 of them). `.gitattributes` carries `* text=auto eol=lf`.
+
 # Commit 6 — split `src/cli.ts` (item 4)
 
 1583 lines, 25 % of `src/`, holding: commander wiring, every subcommand, every flag parser,
