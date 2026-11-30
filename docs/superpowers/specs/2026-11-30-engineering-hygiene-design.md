@@ -1,0 +1,306 @@
+# Engineering hygiene: lint, a build that is not tested against itself, CI that tells the truth
+
+Date: 2026-11-30
+Status: awaiting approval — 12 items, three PRs
+
+## Why
+
+The list this spec came from has twelve items. They are not one change: three of them
+rewrite the whole repository's whitespace, one deletes a third of the entry test, four only
+exist inside `.github/`, and one moves 1583 lines between files. Reviewing that as a single
+diff would mean the mechanical majority hiding the six places where behaviour is decided.
+
+So this document covers all twelve, and argues for landing them as **three PRs**, in this
+order, each independently mergeable and each leaving `main` green:
+
+| # | Item | PR | Why there |
+|---|---|---|---|
+| 1 | Add biome (format + lint), wire it into CI | 1 | Pure addition; everything after it is then linted by the same rules |
+| 2 | Delete the nine artifact-contract assertions | 1 | −184 lines, no production code touched |
+| 3 | Delete `scripts/build.mjs`, build in `package.json` | 1 | Follows from (2); the script's only remaining must-do is `clean` |
+| 8 | Watch-mode `dev` | 1 | Two lines in `package.json`; belongs with (3) |
+| 10 | Stale `marimo` / `streamlit` lines in `.gitignore` | 1 | Six lines |
+| 12 | `skipLibCheck` trade-off | 1 | A ruling, not a change — see *Rulings* |
+| 5 | Windows in the CI matrix | 2 | Needs (2)'s rewritten fixture first |
+| 6 | Install-from-tarball smoke in CI | 2 | Needs (3) to be the only build command |
+| 7 | `engines` floor in the CI matrix (22.18 + 24) | 2 | Same file as (5) |
+| 9 | Coverage, with a threshold | 2 | Same file as (5) and (7) |
+| 11 | `dependabot_security_updates` | 2 | Not code — a repository setting, see *Needs your hand* |
+| 4 | Split `src/cli.ts` (1583 lines, 25 % of `src/`) | 3 | Largest diff of the twelve; last, so it rebases onto a linted tree |
+
+**Supersedes part of `2026-11-30-bare-tsc-build-design.md`.** That spec's compiler decision —
+bare `tsc`, no bundler, `dist/` is a tree of 19 modules — stands untouched, as does
+`tsconfig.build.json`. Its paragraph *"Within B, the build is one script rather than a shell
+one-liner"* is reversed here, and the reversal is the point: the reason it gave for the
+script ("the chmod and the shebang assertion are not decoration — `tests/cli.entry.test.ts`
+asserts both") is exactly the reason it can now go.
+
+## Evidence
+
+Measured on this machine (Node 24, TS 7.0.2) while writing this spec, not assumed:
+
+| Claim | Measurement |
+|---|---|
+| npm fixes the exec bit on install | packed a package whose `cli.js` is `0644`; after `npm install -g` the target in `lib/node_modules/…` is `0755`, and `.bin/<name>` (a symlink to it) runs |
+| pnpm does not need it | `pnpm add ./pkg.tgz` writes `.bin/<name>` as a 4659-byte `/bin/sh` **shim** (not a symlink) that execs `node <target>`; the target's mode is irrelevant |
+| a `0644` file cannot be run directly | `bash: …/link-plain: Permission denied`, exit 126 |
+| the source cannot be executed at all | `node src/cli.ts --version` → `ERR_MODULE_NOT_FOUND: Cannot find module '…/src/auth.js'` (Node does not map `./x.js` onto `x.ts`), which is why every process-level test runs `dist/` |
+| line width, if the formatter defaulted to 80 | 1661 lines in `src/` + `tests/` exceed 80 columns, 217 exceed 100, 50 exceed 120 (longest: 368) |
+| current suite, on a clean worktree | 20 files, 690 tests, 2.36 s, `pnpm typecheck` clean |
+
+# PR 1 — mechanical hygiene (items 1, 2, 3, 8, 10, 12)
+
+## 1. Formatter and linter: `biome`
+
+*Rejected — `eslint` + `prettier`:* two tools, two configs, and a plugin tree for a CLI with
+two runtime dependencies. *Rejected — nothing:* that is the status quo this change exists to
+end. *Chosen — `biome` 2.x:* one binary for format and lint, one config file, and the same
+shape as the sibling repository `pi-feishu-cli`.
+
+Policy, because the rule set matters more than the tool:
+
+- Formatter on, `indentWidth: 2`, `quoteStyle: double`, `lineWidth: 100`. At biome's default
+  of 80, 1661 lines are rewritten for no reader's benefit; at 100 the diff is the lines that
+  genuinely need it. Biome cannot reflow comments or string literals, so the 368-column line
+  in `tests/cli.test.ts` stays long either way.
+- `linter.recommended` on. **No** `assist.organizeImports` here: reordering imports across 20
+  test files is a different kind of edit and does not belong in a commit whose diff is
+  already mechanical.
+- `vcs.useIgnoreFile: true`, so `dist/` and `.worktrees/` are never scanned.
+- **Precedence, so the builder does not guess:** a recommended rule that fires on existing
+  code gets (a) the trivial, behaviour-preserving fix in this commit, or (b) `off` in
+  `biome.json` with a one-line comment naming the file that motivated it. Never
+  `--write --unsafe` over the repository, never a blanket `off`.
+- `files.includes`: `src/**/*.ts`, `tests/**/*.ts`, `vitest.config.ts`, `vitest.sandbox.ts`.
+  `docs/` and `.github/` are out of scope.
+
+## 2. Delete the artifact-contract assertions
+
+*Rejected — keep them:* each restates a line sitting a few lines away; the only failure they
+can report is "you edited both lines differently". *Rejected — keep just the shebang check:*
+`tsc` has preserved a leading shebang as long as anyone has relied on it, and if it stopped,
+the installed bin would still run — npm's symlink target and pnpm's shim both supply the
+interpreter. *Chosen — delete.*
+
+| Deleted | Where | Lines |
+|---|---|---|
+| the build script's own contract | `tests/build.script.test.ts` (whole file) | 110 |
+| exec bit + shebang first line | `tests/cli.entry.test.ts:141-156` | 16 |
+| `bin` field restated | `tests/cli.entry.test.ts:196-204` | 9 |
+| invoked by real path (duplicate of the symlink case) | `tests/cli.entry.test.ts:114-125` | 12 |
+| `files` array contains `"skills"` | `tests/cli.entry.test.ts:206-222` | 17 |
+| `ensureBuilt()` — a full build on every test run | `tests/cli.entry.test.ts:41-60` | 20 |
+
+`ensureBuilt()` becomes a `pretest` script: `pnpm test` builds once, through the same command
+a human runs, instead of assembling one from a hard-coded path inside a test.
+
+**Three assertions stay**, and the file is renamed `tests/cli.entry.test.ts` →
+`tests/cli.process.test.ts` because they test process behaviour, not the artifact: the command
+runs when invoked through a symlink (the `import.meta.url` vs `process.argv[1]` guard — break
+it and an installed CLI exits 0 printing nothing), a non-zero exit code propagates, and
+`--version` reads the `package.json` beside `dist/cli.js`. They must spawn a process, and
+`dist/` is the only spawnable form of this program. `dist/` is the vehicle there, not the
+subject.
+
+## 3. Delete `scripts/build.mjs`; `package.json` holds the build
+
+```json
+"clean":   "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+"build":   "pnpm run clean && tsc -p tsconfig.build.json",
+"pretest": "pnpm run build",
+"dev":     "pnpm run build && node dist/cli.js",
+"prepack": "pnpm run build"
+```
+
+`clean` stays a `node -e` one-liner rather than `rm -rf`, for the reason the deleted script
+gave: no shell, no `rm`, no assumption about the platform. The script's `abort()` exit code
+`2` disappears; a `tsc` failure keeps `tsc`'s own `1`.
+
+**The shipped `dist/cli.js` becomes `0644`.** Under `npm i -g`, `npx` and `pnpm` the installed
+bin runs regardless (Evidence). Given up: a hand-extracted tarball, or `COPY --from=build
+dist/`, being executable without a `chmod` — this package has no such consumer, and if one
+appears the `chmod` belongs in that consumer's Dockerfile.
+
+## 8. Watch-mode `dev`
+
+`dev` above stays the one-shot build-and-run. Add two scripts, not a watcher dependency:
+
+```json
+"dev:build": "tsc -w -p tsconfig.build.json",
+"dev:run":   "node --watch dist/cli.js"
+```
+
+Two terminals. `concurrently`/`npm-run-all` is one more dependency for a two-process loop.
+
+## 10. `.gitignore`
+
+`.gitignore:1-7` is `# Marimo` / `# Streamlit` — a template's leftovers in a Node CLI. Delete
+those two blocks (`marimo/_static/`, `marimo/_lsp/`, `__marimo__/`, `.streamlit/secrets.toml`).
+The Node, worktree, tarball and `.superpowers/` blocks stay.
+
+## 12. `skipLibCheck` — ruling, no change
+
+**Ruling: leave it off.** Turning it on trades "upstream `.d.ts` noise cannot break our build"
+for "a library's wrong types cannot be caught". The one incident this protects against — the
+vitest 2→5 chain that dropped `@types/node` from the program — was caused by an implicit
+dependency, and the fix that landed (`"types": ["node"]` in `tsconfig.json`) removes the
+implicit dependency itself. Adding `skipLibCheck` on top would hide the next one instead of
+surfacing it. Cost if wrong: a future major upgrade fails with library-internal type errors
+that look like our bug; the recovery is the one line this ruling declines to write.
+
+# PR 2 — CI (items 5, 6, 7, 9, 11)
+
+The matrix and the smoke belong in one PR because all four code items edit
+`.github/workflows/test.yml` and the two test fixtures, and because nothing can be verified
+locally — the first honest signal is the CI run that this PR creates.
+
+## 5. Windows in the matrix
+
+The blocker is not the matrix, it is the fixture: `tests/cli.process.test.ts` creates a
+symlink (`fs.symlinkSync`) and runs it without `node`. On Windows a symlink needs developer
+mode or elevation, and there is no exec bit.
+
+*Rejected — `test.skipIf(win32)` on the symlink cases:* that leaves Windows covering one
+test out of four, which is not coverage. *Chosen — make the fixture platform-specific:* the
+`link` variable becomes "the file an install would put in `.bin`":
+
+- POSIX: a symlink to `dist/cli.js`, exactly as today.
+- Windows: a `.cmd` shim (`@node "%~dp0..\..\dist\cli.js" %*`), which is what npm writes there.
+
+All assertions then run unchanged on both platforms, including the argv/exit-code path, and
+the Windows job stops being decorative. `fs.chmodSync`-dependent assertions are already gone
+with item 2, so nothing else blocks it.
+
+Matrix: `os: [ubuntu-latest, windows-latest]`.
+
+## 6. Install-from-tarball smoke
+
+`docs/guides/release.md` currently tells a human to install from the registry after
+publishing. Move that into CI, on the tarball CI already packs:
+
+```
+pnpm pack --out /tmp/packed.tgz
+npm i -g --prefix /tmp/mediagen-smoke /tmp/packed.tgz
+/tmp/mediagen-smoke/bin/mediagen --version
+/tmp/mediagen-smoke/bin/mediagen skills install --dir /tmp/mediagen-smoke/skills
+```
+
+The last line is the point of the exercise: it proves `skills/` travelled in the tarball *and*
+that the installed CLI can find it through `../skills/`. `--version` proves the `package.json`
+lookup. Ubuntu only; the Windows job already runs the CLI through the shim item 5 builds, and
+a Windows `.cmd`-prefix install is a third thing that would need its own assertion.
+
+## 7. `engines` floor in the matrix
+
+`engines.node` says `>=22.18.0` and has never been tested — CI runs Node 24 only.
+
+Matrix: `node-version: [22.18, 24]` crossed with the two OSes. Four jobs. The floor is real:
+`commander` 15 requires `>=22.12.0`, and 22.18 is where Node strips types unaided.
+
+## 9. Coverage, with a threshold
+
+`@vitest/coverage-v8` is added, `"coverage": "vitest run --coverage"`, and
+`vitest.config.ts` gains `coverage: { provider: "v8", include: ["src/**/*.ts"], reporter:
+["text-summary"], thresholds: { … } }`.
+
+Threshold policy: run it once on this branch, then set each of the four thresholds to the
+measured value rounded **down** to the nearest integer minus one point of slack. No
+aspirational numbers — a threshold that requires new tests to be written before any refactor
+lands is a threshold that gets lowered the first time it blocks something. CI runs
+`pnpm run coverage` in place of `pnpm test` on the ubuntu/24 job only (one job measures;
+four jobs duplicating the number cost time and say nothing new).
+
+## 11. `dependabot_security_updates` — needs your hand
+
+`gh api repos/yandy/mediagen-cli --jq .security_and_analysis.dependabot_security_updates.status`
+reports `disabled`. This is a repository setting, not a file: it cannot ship in a PR, and I am
+not going to flip a security setting on your repository as a side effect of a code change.
+Either you enable it under Settings → Code security, or say the word and I run the one `gh api`
+call in this branch's final step.
+
+# PR 3 — split `src/cli.ts` (item 4)
+
+1583 lines, 25 % of `src/`, holding: commander wiring, every subcommand, every flag parser,
+help text for four commands, the error reporter, and the version lookup. The suite covers its
+behaviour (681 tests after PR 1), which is what makes a mechanical split safe to verify.
+
+Target layout — by subject, not by layer:
+
+| File | Holds | From `cli.ts` |
+|---|---|---|
+| `src/cli.ts` | `main`, `createProgram`, `requestsHelpOrVersion`, `CliDeps`, `ProgramOptions`, `emit`/`writeLine`/`writeErrLine`, `reportError`, `reportCommanderError`, `packageVersion`, `moduleUrl` | the module's public surface, target ≤ 300 lines |
+| `src/commands/image.ts` | `addImageOptions`, `imageHelpText`, `runImage`, `toGenerateOptions`, `collectImage`, `registerImage(program, deps)` | ~330 lines |
+| `src/commands/video.ts` | `videoHelpText`, `videoStatusHelpText`, `addVideoOptions`, `toVideoOptions`, `runVideo`, `runVideoStatusCommand`, `registerVideo(program, deps)` | ~340 lines |
+| `src/commands/auth.ts` | `runLogin`, `runLogout`, `runAuthStatus`, `resolveLoginKey`, `readSecretFromTerminal`, `describeKeySource`, `assertKnownProvider` | ~200 lines |
+| `src/commands/config.ts` | `runConfigShow`, `runConfigPath`, `runConfigAdd`, the `config add` flag parsing | ~150 lines |
+| `src/commands/skills.ts` | `runSkillsInstall` | ~60 lines |
+| `src/commands/flags.ts` | `parseBool`, `parseInteger`, `parseChoice`, `collectImage` if shared | ~60 lines |
+
+Rules for the move:
+
+- **Move, do not rewrite.** Each function lands byte-identical except for imports/exports. The
+  only allowed edits are the `export` keyword where a neighbour now imports it, and the import
+  list at the top of each file. A rename or a signature change is a different PR.
+- Each `register…(program, deps)` takes the program and returns nothing, so `createProgram`
+  becomes a list of six calls. Command order in `--help` must not change: register in the
+  current order (login, logout, auth, config, skills, image, video).
+- Commander's `program.name()`/`.description()` setup stays in `cli.ts` (the comment at
+  `cli.ts:485` explains why it must precede any `.command()` call).
+- Verify by diffing behaviour, not by reading: 681 tests green before and after, `--help` for
+  every command byte-identical (capture both, `diff`), `pnpm typecheck` clean.
+
+# Verification, per PR
+
+**PR 1** (run in the worktree, read every output):
+
+1. `pnpm run lint` — clean.
+2. `pnpm typecheck` — clean.
+3. `pnpm test` — **681 tests** (9 fewer than 690), 20 files, all pass.
+4. `pnpm build` — `dist/cli.js` exists, starts with `#!/usr/bin/env node`, mode `0644` (the
+   accepted change, not a defect).
+5. `pnpm pack --out /tmp/packed.tgz && tar -tzf /tmp/packed.tgz | grep -c 'dist/.*\.js'` — 19,
+   plus `skills/mediagen/SKILL.md`; CI's existing assertion still passes.
+6. Install the tarball for real — the one claim this PR rests on:
+   `npm i -g --prefix /tmp/mi /tmp/packed.tgz && /tmp/mi/bin/mediagen --version` → `0.4.0`;
+   then the same via `pnpm add --dir /tmp/mp /tmp/packed.tgz` and
+   `/tmp/mp/node_modules/.bin/mediagen --version`.
+
+**PR 2:** the matrix itself (both OSes, both Node versions green), the smoke step's four
+commands printed in the log, and `pnpm run coverage` reporting a number at or above each
+threshold.
+
+**PR 3:** 681 tests green, `pnpm typecheck` clean, `--help`/`--json` outputs byte-identical
+before and after, no file in `src/` above 350 lines, `src/cli.ts` ≤ 300.
+
+# Risks, and what is accepted
+
+- **PR 1's format commit is most of its diff.** Mechanical, and reviewable by
+  `biome check --write` being a no-op afterwards. `.git-blame-ignore-revs` (new file, with a
+  two-line comment) keeps `git blame` usable on GitHub; a local clone needs
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+- **`pnpm test` now builds first** (~1 s on 19 files with TS 7). The old arrangement also
+  built on every run, inside `ensureBuilt()`; this is not a new cost, only a visible one.
+- **Coverage given up in PR 1:** the exec bit, the shebang first line, the `bin` literal, the
+  `files` array (still covered for real by PR 2's smoke and by CI's `tar -tzf`), and the
+  deleted script's `abort()` messages (the script is deleted, so nothing can emit them).
+- **PR 2 runs four jobs where there was one.** Cost: roughly 4× CI minutes on a suite that
+  takes 3 s. Acceptable; it is the only way the `engines` floor and Windows stop being claims.
+- **PR 3 is a 1583-line move.** Its risk is a missed `export`, which `pnpm typecheck` catches,
+  and a changed command order, which the `--help` diff catches.
+
+# Needs your hand
+
+- **Item 11** (`dependabot_security_updates`): a repository setting. Enable it in Settings →
+  Code security, or tell me to run the `gh api` call.
+- **PR 2's first CI run** is the first Windows/Node-22 signal this repository has ever had. If
+  it is red, the failure is new information, not a defect in the PR — expect one iteration.
+
+# Left to the builder
+
+- The exact `biome.json` rule exceptions, decided by reading the first `pnpm run lint` output
+  rather than guessing which rules fire.
+- Whether PR 1 lands as three commits (format, delete tests, delete script) or four — the
+  spec fixes the content, not the commit split. Three is the shape this document argues for.
+- The measured coverage numbers, which do not exist until the tool has run once.
+- The exact `.cmd` shim text for PR 2's Windows fixture — copy what npm writes, do not invent
+  a variant.
