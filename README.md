@@ -26,7 +26,7 @@ mediagen image generate "a red fox in fresh snow, soft morning light" --provider
 # /abs/path/out/my-proxy-qwen-image-3-0-20261025-020839-0.png
 ```
 
-Node >= 18, two runtime dependencies, a DashScope and/or Ark API key.
+Node >= 22.18, two runtime dependencies, a DashScope and/or Ark API key.
 
 ## Using it from an agent
 
@@ -270,9 +270,9 @@ the budget, and the download has its own 600 s and is not counted against it.
 
 ```bash
 pnpm install
-pnpm build    # tsup -> dist/cli.js
+pnpm build    # tsc -> dist/, no bundler
 pnpm test     # vitest, fully offline: fetch is stubbed everywhere
-pnpm dev -- image generate --help
+pnpm dev image generate --help
 ```
 
 This repo uses pnpm, pinned by `packageManager` in `package.json` (`npm i -g pnpm@12` to

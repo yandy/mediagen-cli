@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // `noEmit` stays on in tsconfig.json so that `pnpm typecheck` covers src/ *and*
+    // tests/ without writing anything; this file is the only one that emits.
+    "noEmit": false,
+    // `rootDir: src` is what keeps the output flat — dist/cli.js, not dist/src/cli.js —
+    // so `bin`, the `files` array, and the `../package.json` and `../skills/` lookups
+    // that resolve against the entry's own URL all keep working unchanged.
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}
