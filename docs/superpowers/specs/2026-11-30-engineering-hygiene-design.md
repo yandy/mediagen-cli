@@ -18,7 +18,7 @@ Commit order inside the branch, `main` green at every point:
 | 1 | biome: config, dependency, `lint`/`format`, format commit, `.git-blame-ignore-revs` | 1 | Everything after it is then held to the same rules |
 | 2 | delete the nine artifact-contract assertions; `cli.entry` → `cli.process` | 2 | The rewritten fixture is what item 5 needs |
 | 3 | delete `scripts/build.mjs`; `build`/`clean`/`pretest`/`prepack`; `dev:build`/`dev:run` (item 8); `.gitignore` (item 10) | 3 | Follows from item 2; item 6 builds on the new commands |
-| 9 | coverage: dependency, config, measured thresholds | 4 | Needs the suite in its final shape (681 tests) |
+| 9 | coverage: dependency, config, measured thresholds | 4 | Needs the suite in its final shape (682 tests) |
 | 5, 6, 7 | CI: 2×2 matrix, lint step, install-from-tarball smoke | 5 | All four items edit `.github/workflows/test.yml` |
 | 4 | split `src/cli.ts` into `src/commands/*` | 6 | Largest move of the twelve; last, on a linted tree |
 | 11 | `dependabot_security_updates` | — | A repository setting, outside git: see *Needs your hand* |
@@ -100,11 +100,13 @@ interpreter. *Chosen — delete.*
 `ensureBuilt()` becomes a `pretest` script: `pnpm test` builds once, through the same command
 a human runs, instead of assembling one from a hard-coded path inside a test.
 
-**Three assertions stay**, and the file is renamed `tests/cli.entry.test.ts` →
+**Four assertions stay**, and the file is renamed `tests/cli.entry.test.ts` →
 `tests/cli.process.test.ts` because they test process behaviour, not the artifact: the command
 runs when invoked through a symlink (the `import.meta.url` vs `process.argv[1]` guard — break
 it and an installed CLI exits 0 printing nothing), a non-zero exit code propagates, and
-`--version` reads the `package.json` beside `dist/cli.js`. They must spawn a process, and
+`--version` reads the `package.json` beside `dist/cli.js`, and importing the module does not
+run `main()` (the guard that makes the 600-test in-process suite safe — behaviour, not an
+artifact claim). They must spawn a process, and
 `dist/` is the only spawnable form of this program. `dist/` is the vehicle there, not the
 subject.
 
@@ -228,7 +230,7 @@ call in this branch's final step.
 
 1583 lines, 25 % of `src/`, holding: commander wiring, every subcommand, every flag parser,
 help text for four commands, the error reporter, and the version lookup. The suite covers its
-behaviour (681 tests after commit 2), which is what makes a mechanical split safe to verify.
+behaviour (682 tests after commit 2), which is what makes a mechanical split safe to verify.
 
 Target layout — by subject, not by layer:
 
@@ -252,7 +254,7 @@ Rules for the move:
   current order (login, logout, auth, config, skills, image, video).
 - Commander's `program.name()`/`.description()` setup stays in `cli.ts` (the comment at
   `cli.ts:485` explains why it must precede any `.command()` call).
-- Verify by diffing behaviour, not by reading: 681 tests green before and after, `--help` for
+- Verify by diffing behaviour, not by reading: 682 tests green before and after, `--help` for
   every command byte-identical (capture both, `diff`), `pnpm typecheck` clean.
 
 # Verification, per commit
@@ -261,7 +263,7 @@ Rules for the move:
 
 1. `pnpm run lint` — clean.
 2. `pnpm typecheck` — clean.
-3. `pnpm test` — **681 tests** (9 fewer than 690), 20 files, all pass.
+3. `pnpm test` — **682 tests** (8 fewer than 690), 19 files, all pass.
 4. `pnpm build` — `dist/cli.js` exists, starts with `#!/usr/bin/env node`, mode `0644` (the
    accepted change, not a defect).
 5. `pnpm pack --out /tmp/packed.tgz && tar -tzf /tmp/packed.tgz | grep -c 'dist/.*\.js'` — 19,
@@ -275,7 +277,7 @@ Rules for the move:
 commands printed in the log, and `pnpm run coverage` reporting a number at or above each
 threshold.
 
-**Commit 6:** 681 tests green, `pnpm typecheck` clean, `--help`/`--json` outputs byte-identical
+**Commit 6:** 682 tests green, `pnpm typecheck` clean, `--help`/`--json` outputs byte-identical
 before and after, no file in `src/` above 350 lines, `src/cli.ts` ≤ 300.
 
 # Risks, and what is accepted
