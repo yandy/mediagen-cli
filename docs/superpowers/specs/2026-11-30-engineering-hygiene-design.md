@@ -15,7 +15,7 @@ Commit order inside the branch, `main` green at every point:
 
 | # | Item | Commit | Why here |
 |---|---|---|---|
-| 1 | biome: config, dependency, `lint`/`format`, format commit, `.git-blame-ignore-revs` | 1 | Everything after it is then held to the same rules |
+| 1 | biome: config, dependency, `lint`/`format`, format commit | 1 | Everything after it is then held to the same rules |
 | 2 | delete the nine artifact-contract assertions; `cli.entry` → `cli.process` | 2 | The rewritten fixture is what item 5 needs |
 | 3 | delete `scripts/build.mjs`; `build`/`clean`/`pretest`/`prepack`; `dev:build`/`dev:run` (item 8); `.gitignore` (item 10) | 3 | Follows from item 2; item 6 builds on the new commands |
 | 9 | coverage: dependency, config, measured thresholds | 4 | Needs the suite in its final shape (682 tests) |
@@ -328,9 +328,12 @@ before and after, no file in `src/` above 350 lines, `src/cli.ts` ≤ 300.
 # Risks, and what is accepted
 
 - **Commit 1's format commit is most of its diff.** Mechanical, and reviewable by
-  `biome check --write` being a no-op afterwards. `.git-blame-ignore-revs` (new file, with a
-  two-line comment) keeps `git blame` usable on GitHub; a local clone needs
-  `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+  `biome check --write` being a no-op afterwards. **`git blame` takes the hit, by the user's
+  call:** a `.git-blame-ignore-revs` file was written, and removed on request — blame
+  attributes the reformatted lines to the format commit. Recoverable later by writing the
+  same file with the full 40-character sha (an abbreviated one makes git fail with
+  `fatal: invalid object name`, which is how the first version of the file turned out to be
+  inert).
 - **`pnpm test` now builds first** (~1 s on 19 files with TS 7). The old arrangement also
   built on every run, inside `ensureBuilt()`; this is not a new cost, only a visible one.
 - **Coverage given up in commit 2:** the exec bit, the shebang first line, the `bin` literal, the

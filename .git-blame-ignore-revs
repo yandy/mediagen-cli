@@ -1,9 +1,0 @@
-# Commits that only reformat code. GitHub reads this file automatically for `git blame`;
-# a local clone needs one line of setup:
-#   git config blame.ignoreRevsFile .git-blame-ignore-revs
-#
-# Full 40-character SHAs only: git rejects an abbreviated one with
-# "fatal: invalid object name" (measured — the first version of this file was inert).
-
-# style: format the repository with biome
-fe96c72a7ccb7f21123058981e8b8eac9f8f9595
