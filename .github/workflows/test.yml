@@ -32,23 +32,29 @@ jobs:
       # The plain build, plus the only check that the published tarball really
       # carries dist/ and skills/ — a broken "files" array ships an empty package.
       - run: pnpm build
-      - name: Assert the tarball carries dist/ and skills/
+      - name: Assert the tarball carries every built module and the skill
         run: |
           # The real tarball, not `--dry-run --json`: the packed file list is what
           # ships, and `--json` interleaves lifecycle output (prepack builds dist/)
           # with its JSON, so a single JSON.parse cannot be trusted.
           pnpm pack --out /tmp/packed.tgz
           tar -tzf /tmp/packed.tgz > /tmp/pack-files.txt
+          # `dist/` is a tree of modules now, not one bundle: `dist/cli.js` can be in
+          # the tarball while a companion it imports is missing, so the expected list
+          # is this build's own file list rather than two hard-coded paths.
+          { echo "skills/mediagen/SKILL.md"; find dist -name '*.js' | sort; } > /tmp/pack-expected.txt
           # One check, one diagnostic: a failure names every missing path and dumps
-          # the list, so a red run says which of the two the "files" array dropped.
+          # the list, so a red run says which file the "files" array dropped.
           node -e '
           const fs = require("node:fs");
-          const lines = fs.readFileSync("/tmp/pack-files.txt", "utf8").split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
-          const missing = ["dist/cli.js", "skills/mediagen/SKILL.md"].filter((wanted) => !lines.some((entry) => entry === wanted || entry.endsWith("/" + wanted)));
+          const list = (file) => fs.readFileSync(file, "utf8").split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
+          const packed = list("/tmp/pack-files.txt");
+          const expected = list("/tmp/pack-expected.txt");
+          const missing = expected.filter((wanted) => !packed.some((entry) => entry === wanted || entry.endsWith("/" + wanted)));
           if (missing.length > 0) {
             console.error(`::error::tarball is missing: ${missing.join(", ")}`);
-            console.error(`packed files:\n${lines.join("\n")}`);
+            console.error(`packed files:\n${packed.join("\n")}`);
             process.exit(1);
           }
-          console.log(`tarball carries dist/cli.js and skills/mediagen/SKILL.md (${lines.length} entries)`);
+          console.log(`tarball carries all ${expected.length} expected paths (${packed.length} entries)`);
           '

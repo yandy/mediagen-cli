@@ -23,52 +23,31 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 const repoRoot = path.resolve(fileURLToPath(import.meta.url), "../..");
-const srcDir = path.join(repoRoot, "src");
 /** What `package.json` `bin.mediagen` points at, i.e. the file npm symlinks into `.bin`. */
 const entry = path.join(repoRoot, "dist", "cli.js");
 
 const SPAWN_TIMEOUT_MS = 30_000;
 const BUILD_TIMEOUT_MS = 180_000;
 
-/** Newest mtime of any `.ts` file under `dir`, so a stale `dist/` is rebuilt. */
-function newestSourceMtime(dir: string): number {
-  let newest = 0;
-  for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, item.name);
-    if (item.isDirectory()) {
-      newest = Math.max(newest, newestSourceMtime(full));
-    } else if (item.isFile() && item.name.endsWith(".ts")) {
-      newest = Math.max(newest, fs.statSync(full).mtimeMs);
-    }
-  }
-  return newest;
-}
-
 /**
- * Asserts against the real build artifact rather than a `tsx` run of `src/cli.ts`,
+ * Asserts against the real build artifact rather than the source run directly,
  * because the artifact is what ships: the shebang and the exec bit only exist there.
- * Rebuilds only when `dist/cli.js` is missing or older than any source file, so
- * repeat runs stay cheap. Same command as `package.json`'s `build` script, invoked
- * through the local tsup bin so the test does not depend on npm being on PATH.
+ * Builds on every run rather than watching mtimes: the inputs are `src/`, the two
+ * tsconfigs, `package.json` and `scripts/build.mjs`, and a stale `dist/` that still looks
+ * newer than `src/` would silently test the previous build. `tsc` on 19 files is cheap.
+ * Same entry point as `package.json`'s `build` script, spawned by path so the test does
+ * not depend on a package manager being on PATH.
  */
 function ensureBuilt(): void {
-  let builtAt: number;
-  try {
-    builtAt = fs.statSync(entry).mtimeMs;
-  } catch {
-    builtAt = 0;
-  }
-  if (builtAt >= newestSourceMtime(srcDir)) return;
-
-  const tsup = path.join(repoRoot, "node_modules", "tsup", "dist", "cli-default.js");
-  const result = spawnSync(
-    process.execPath,
-    [tsup, "src/cli.ts", "--format", "esm", "--target", "node18", "--clean"],
-    { cwd: repoRoot, encoding: "utf8", timeout: BUILD_TIMEOUT_MS },
-  );
+  const buildScript = path.join(repoRoot, "scripts", "build.mjs");
+  const result = spawnSync(process.execPath, [buildScript], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    timeout: BUILD_TIMEOUT_MS,
+  });
   if (result.status !== 0) {
     throw new Error(
-      `npm run build equivalent failed (status ${String(result.status)}):\n${result.stderr ?? ""}\n${result.stdout ?? ""}`,
+      `scripts/build.mjs failed (status ${String(result.status)}):\n${result.stderr ?? ""}\n${result.stdout ?? ""}`,
     );
   }
 }
@@ -202,7 +181,7 @@ describe("packaged entry point", () => {
     };
 
     // The version lives in the package.json that sits beside dist/cli.js: this is the
-    // one assertion that proves the built bundle can still reach it after bundling.
+    // one assertion that proves the built artifact can still reach it after the build.
     const result = spawnSync(process.execPath, [link, "--version"], {
       env,
       encoding: "utf8",

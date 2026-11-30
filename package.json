@@ -30,14 +30,14 @@
     "agent"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=22.18.0"
   },
   "packageManager": "pnpm@12.23.0",
   "scripts": {
-    "build": "tsup src/cli.ts --format esm --target node18 --clean",
+    "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "dev": "tsx src/cli.ts",
+    "dev": "node scripts/build.mjs && node dist/cli.js",
     "prepack": "pnpm run build"
   },
   "repository": {
@@ -58,8 +58,6 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
-    "tsup": "^9.0.0",
-    "tsx": "^4.19.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }

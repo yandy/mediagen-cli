@@ -25,7 +25,7 @@ mediagen image generate "a red fox in fresh snow, soft morning light" --provider
 # /abs/path/out/my-proxy-qwen-image-3-0-20261025-020839-0.png
 ```
 
-Node >= 18，两个运行时依赖，需要 DashScope 和/或方舟的 API key。
+Node >= 22.18，两个运行时依赖，需要 DashScope 和/或方舟的 API key。
 
 ## 在 Agent 里用
 
@@ -244,9 +244,9 @@ OpenAI 兼容端点（`compatible-mode`）只在业务空间专属域名上提�
 
 ```bash
 pnpm install
-pnpm build    # tsup -> dist/cli.js
+pnpm build    # tsc -> dist/，无打包器
 pnpm test     # vitest，完全离线：所有地方的 fetch 都被打桩
-pnpm dev -- image generate --help
+pnpm dev image generate --help
 ```
 
 本仓库使用 pnpm，版本由 `package.json` 的 `packageManager` 钉住（对齐安装：
