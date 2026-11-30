@@ -1,32 +1,28 @@
 # Engineering hygiene: lint, a build that is not tested against itself, CI that tells the truth
 
 Date: 2026-11-30
-Status: awaiting approval — 12 items, three PRs
+Status: approved — one PR, twelve items, branch `feat/engineering-hygiene`
 
 ## Why
 
-The list this spec came from has twelve items. They are not one change: three of them
-rewrite the whole repository's whitespace, one deletes a third of the entry test, four only
-exist inside `.github/`, and one moves 1583 lines between files. Reviewing that as a single
-diff would mean the mechanical majority hiding the six places where behaviour is decided.
+The list this spec came from has twelve items, and they ship as **one PR** by the user's
+call. Three of them rewrite the whole repository's whitespace, one deletes a third of the
+entry test, four exist only inside `.github/`, and one moves 1583 lines between files. The
+consequence to live with is that the format commit is most of the diff; it is mitigated by
+landing it first and alone, so every later commit reads against a uniformly formatted tree.
 
-So this document covers all twelve, and argues for landing them as **three PRs**, in this
-order, each independently mergeable and each leaving `main` green:
+Commit order inside the branch, `main` green at every point:
 
-| # | Item | PR | Why there |
+| # | Item | Commit | Why here |
 |---|---|---|---|
-| 1 | Add biome (format + lint), wire it into CI | 1 | Pure addition; everything after it is then linted by the same rules |
-| 2 | Delete the nine artifact-contract assertions | 1 | −184 lines, no production code touched |
-| 3 | Delete `scripts/build.mjs`, build in `package.json` | 1 | Follows from (2); the script's only remaining must-do is `clean` |
-| 8 | Watch-mode `dev` | 1 | Two lines in `package.json`; belongs with (3) |
-| 10 | Stale `marimo` / `streamlit` lines in `.gitignore` | 1 | Six lines |
-| 12 | `skipLibCheck` trade-off | 1 | A ruling, not a change — see *Rulings* |
-| 5 | Windows in the CI matrix | 2 | Needs (2)'s rewritten fixture first |
-| 6 | Install-from-tarball smoke in CI | 2 | Needs (3) to be the only build command |
-| 7 | `engines` floor in the CI matrix (22.18 + 24) | 2 | Same file as (5) |
-| 9 | Coverage, with a threshold | 2 | Same file as (5) and (7) |
-| 11 | `dependabot_security_updates` | 2 | Not code — a repository setting, see *Needs your hand* |
-| 4 | Split `src/cli.ts` (1583 lines, 25 % of `src/`) | 3 | Largest diff of the twelve; last, so it rebases onto a linted tree |
+| 1 | biome: config, dependency, `lint`/`format`, format commit, `.git-blame-ignore-revs` | 1 | Everything after it is then held to the same rules |
+| 2 | delete the nine artifact-contract assertions; `cli.entry` → `cli.process` | 2 | The rewritten fixture is what item 5 needs |
+| 3 | delete `scripts/build.mjs`; `build`/`clean`/`pretest`/`prepack`; `dev:build`/`dev:run` (item 8); `.gitignore` (item 10) | 3 | Follows from item 2; item 6 builds on the new commands |
+| 9 | coverage: dependency, config, measured thresholds | 4 | Needs the suite in its final shape (681 tests) |
+| 5, 6, 7 | CI: 2×2 matrix, lint step, install-from-tarball smoke | 5 | All four items edit `.github/workflows/test.yml` |
+| 4 | split `src/cli.ts` into `src/commands/*` | 6 | Largest move of the twelve; last, on a linted tree |
+| 11 | `dependabot_security_updates` | — | A repository setting, outside git: see *Needs your hand* |
+| 12 | `skipLibCheck` trade-off | — | A ruling, not a change: see *Rulings* |
 
 **Supersedes part of `2026-11-30-bare-tsc-build-design.md`.** That spec's compiler decision —
 bare `tsc`, no bundler, `dist/` is a tree of 19 modules — stands untouched, as does
@@ -48,7 +44,7 @@ Measured on this machine (Node 24, TS 7.0.2) while writing this spec, not assume
 | line width, if the formatter defaulted to 80 | 1661 lines in `src/` + `tests/` exceed 80 columns, 217 exceed 100, 50 exceed 120 (longest: 368) |
 | current suite, on a clean worktree | 20 files, 690 tests, 2.36 s, `pnpm typecheck` clean |
 
-# PR 1 — mechanical hygiene (items 1, 2, 3, 8, 10, 12)
+# Commit 1 — mechanical hygiene (items 1, 2, 3, 8, 10, 12)
 
 ## 1. Formatter and linter: `biome`
 
@@ -148,7 +144,7 @@ implicit dependency itself. Adding `skipLibCheck` on top would hide the next one
 surfacing it. Cost if wrong: a future major upgrade fails with library-internal type errors
 that look like our bug; the recovery is the one line this ruling declines to write.
 
-# PR 2 — CI (items 5, 6, 7, 9, 11)
+# Commit 5 — CI (items 5, 6, 7, 9, 11)
 
 The matrix and the smoke belong in one PR because all four code items edit
 `.github/workflows/test.yml` and the two test fixtures, and because nothing can be verified
@@ -218,11 +214,11 @@ not going to flip a security setting on your repository as a side effect of a co
 Either you enable it under Settings → Code security, or say the word and I run the one `gh api`
 call in this branch's final step.
 
-# PR 3 — split `src/cli.ts` (item 4)
+# Commit 6 — split `src/cli.ts` (item 4)
 
 1583 lines, 25 % of `src/`, holding: commander wiring, every subcommand, every flag parser,
 help text for four commands, the error reporter, and the version lookup. The suite covers its
-behaviour (681 tests after PR 1), which is what makes a mechanical split safe to verify.
+behaviour (681 tests after commit 2), which is what makes a mechanical split safe to verify.
 
 Target layout — by subject, not by layer:
 
@@ -249,9 +245,9 @@ Rules for the move:
 - Verify by diffing behaviour, not by reading: 681 tests green before and after, `--help` for
   every command byte-identical (capture both, `diff`), `pnpm typecheck` clean.
 
-# Verification, per PR
+# Verification, per commit
 
-**PR 1** (run in the worktree, read every output):
+**Commits 1-4** (run in the worktree, read every output):
 
 1. `pnpm run lint` — clean.
 2. `pnpm typecheck` — clean.
@@ -265,42 +261,42 @@ Rules for the move:
    then the same via `pnpm add --dir /tmp/mp /tmp/packed.tgz` and
    `/tmp/mp/node_modules/.bin/mediagen --version`.
 
-**PR 2:** the matrix itself (both OSes, both Node versions green), the smoke step's four
+**Commits 5:** the matrix itself (both OSes, both Node versions green), the smoke step's four
 commands printed in the log, and `pnpm run coverage` reporting a number at or above each
 threshold.
 
-**PR 3:** 681 tests green, `pnpm typecheck` clean, `--help`/`--json` outputs byte-identical
+**Commit 6:** 681 tests green, `pnpm typecheck` clean, `--help`/`--json` outputs byte-identical
 before and after, no file in `src/` above 350 lines, `src/cli.ts` ≤ 300.
 
 # Risks, and what is accepted
 
-- **PR 1's format commit is most of its diff.** Mechanical, and reviewable by
+- **Commit 1's format commit is most of its diff.** Mechanical, and reviewable by
   `biome check --write` being a no-op afterwards. `.git-blame-ignore-revs` (new file, with a
   two-line comment) keeps `git blame` usable on GitHub; a local clone needs
   `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 - **`pnpm test` now builds first** (~1 s on 19 files with TS 7). The old arrangement also
   built on every run, inside `ensureBuilt()`; this is not a new cost, only a visible one.
-- **Coverage given up in PR 1:** the exec bit, the shebang first line, the `bin` literal, the
-  `files` array (still covered for real by PR 2's smoke and by CI's `tar -tzf`), and the
+- **Coverage given up in commit 2:** the exec bit, the shebang first line, the `bin` literal, the
+  `files` array (still covered for real by commit 5's smoke and by CI's `tar -tzf`), and the
   deleted script's `abort()` messages (the script is deleted, so nothing can emit them).
-- **PR 2 runs four jobs where there was one.** Cost: roughly 4× CI minutes on a suite that
+- **Commit 5 runs four jobs where there was one.** Cost: roughly 4× CI minutes on a suite that
   takes 3 s. Acceptable; it is the only way the `engines` floor and Windows stop being claims.
-- **PR 3 is a 1583-line move.** Its risk is a missed `export`, which `pnpm typecheck` catches,
+- **Commit 6 is a 1583-line move.** Its risk is a missed `export`, which `pnpm typecheck` catches,
   and a changed command order, which the `--help` diff catches.
 
 # Needs your hand
 
 - **Item 11** (`dependabot_security_updates`): a repository setting. Enable it in Settings →
   Code security, or tell me to run the `gh api` call.
-- **PR 2's first CI run** is the first Windows/Node-22 signal this repository has ever had. If
+- **Commit 5's first CI run** is the first Windows/Node-22 signal this repository has ever had. If
   it is red, the failure is new information, not a defect in the PR — expect one iteration.
 
 # Left to the builder
 
 - The exact `biome.json` rule exceptions, decided by reading the first `pnpm run lint` output
   rather than guessing which rules fire.
-- Whether PR 1 lands as three commits (format, delete tests, delete script) or four — the
+- Whether commits 1-3 land as three commits (format, delete tests, delete script) or four — the
   spec fixes the content, not the commit split. Three is the shape this document argues for.
 - The measured coverage numbers, which do not exist until the tool has run once.
-- The exact `.cmd` shim text for PR 2's Windows fixture — copy what npm writes, do not invent
+- The exact `.cmd` shim text for commit 2's Windows fixture — copy what npm writes, do not invent
   a variant.
