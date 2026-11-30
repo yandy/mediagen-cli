@@ -265,16 +265,19 @@ describe("smoke: mediagen image edit (ark, one local PNG)", () => {
     fs.writeFileSync(png, IMAGE_BYTES);
 
     const calls = stubFetch(() =>
-      apiOk(
-        [{ url: "https://ark-cdn.example.com/blue.jpeg", output_format: "jpeg" }],
-        { completion_tokens: 10 },
-      ),
+      apiOk([{ url: "https://ark-cdn.example.com/blue.jpeg", output_format: "jpeg" }], {
+        completion_tokens: 10,
+      }),
     );
 
     const code = await main([
-      "image", "edit", "make it blue",
-      "--image", png,
-      "--provider", "volcengine",
+      "image",
+      "edit",
+      "make it blue",
+      "--image",
+      png,
+      "--provider",
+      "volcengine",
       "--json",
     ]);
 
@@ -367,20 +370,25 @@ describe("smoke: the seeded config", () => {
   });
 
   it("keeps an unusable aliyun entry from blocking volcengine", async () => {
-    const calls = stubFetch(() =>
-      new Response(
-        JSON.stringify({ data: [{ url: IMAGE_URL }] }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      ),
+    const calls = stubFetch(
+      () =>
+        new Response(JSON.stringify({ data: [{ url: IMAGE_URL }] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
     );
 
     // The seed's output_dir is commented out, so a run without --out-dir would
     // write into process.cwd() and leave a PNG in the repository.
     const seededOut = path.join(tempDir, "seeded-out");
     const code = await main([
-      "image", "generate", "a cat",
-      "--provider", "volcengine",
-      "--out-dir", seededOut,
+      "image",
+      "generate",
+      "a cat",
+      "--provider",
+      "volcengine",
+      "--out-dir",
+      seededOut,
       "--json",
     ]);
 
@@ -426,19 +434,28 @@ describe("smoke: video through the real CLI", () => {
     ]);
 
     const code = await main([
-      "video", "generate", "a fox in snow",
-      "--provider", "minimax", "--api-key", "sk-smoke-minimax", "--out-dir", outDir,
+      "video",
+      "generate",
+      "a fox in snow",
+      "--provider",
+      "minimax",
+      "--api-key",
+      "sk-smoke-minimax",
+      "--out-dir",
+      outDir,
     ]);
 
     expect(code).toBe(0);
     const written = fs.readdirSync(outDir);
     expect(written).toHaveLength(1);
     expect(written[0]).toMatch(/^minimax-minimax-h3-.*-0\.mp4$/);
-    expect(calls[0]).toMatchObject({ url: "https://api.minimax.io/v2/video_generation", method: "POST" });
+    expect(calls[0]).toMatchObject({
+      url: "https://api.minimax.io/v2/video_generation",
+      method: "POST",
+    });
     expect(calls[1]).toMatchObject({
       url: "https://api.minimax.io/v2/query/video_generation/cgt-mm-1",
       method: "GET",
     });
   });
 });
-

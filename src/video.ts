@@ -3,12 +3,7 @@ import { resolveApiKey } from "./auth.js";
 import { loadConfig, resolveSelection } from "./config.js";
 import { downloadMedia } from "./download.js";
 import { ApiError, NO_RESPONSE_STATUS, UsageError } from "./errors.js";
-import {
-  ensureOutDir,
-  missingKeyError,
-  normalizeBaseUrl,
-  resolveOutDir,
-} from "./generate.js";
+import { ensureOutDir, missingKeyError, normalizeBaseUrl, resolveOutDir } from "./generate.js";
 import { createTask, pollTask, safeLine } from "./http.js";
 import type {
   AsyncTaskAdapter,
@@ -89,7 +84,9 @@ function validateDuration(value: number | undefined): number | undefined {
 function validateSeed(value: number | undefined): number | undefined {
   if (value === undefined) return undefined;
   if (!Number.isInteger(value) || value < 0) {
-    throw new UsageError(`invalid --seed ${JSON.stringify(value)}: expected a non-negative integer`);
+    throw new UsageError(
+      `invalid --seed ${JSON.stringify(value)}: expected a non-negative integer`,
+    );
   }
   return value;
 }
@@ -109,7 +106,9 @@ function validateRatio(value: string | undefined): string | undefined {
 function validatePrompt(prompt: string): string {
   const text = prompt.trim();
   if (text === "") {
-    throw new UsageError("a video prompt is required: pass the clip's description as the first argument");
+    throw new UsageError(
+      "a video prompt is required: pass the clip's description as the first argument",
+    );
   }
   return text;
 }
@@ -492,7 +491,7 @@ async function waitForTask(
     } catch (error) {
       if (!isTransientPollFailure(error)) throw stoppedPollingError(taskId, error);
       failures += 1;
-      if (failures >= POLL_MAX_CONSECUTIVE_FAILURES) throw gaveUpPollingError(binding, taskId, error);
+      if (failures >= POLL_MAX_CONSECUTIVE_FAILURES) throw gaveUpPollingError(taskId, error);
       if (deps.now() >= deadline) throw notFinishedError(binding, taskId);
       delay = nextDelay(delay);
       continue;
@@ -582,7 +581,7 @@ function notFinishedError(binding: TaskBinding, taskId: string): ApiError {
  * bounded and sanitized by `safeLine` like every other echoed string — and the id
  * travels along for the same reason as above.
  */
-function gaveUpPollingError(binding: TaskBinding, taskId: string, cause: unknown): ApiError {
+function gaveUpPollingError(taskId: string, cause: unknown): ApiError {
   const id = safeLine(taskId);
   const reason = safeLine(cause instanceof Error ? cause.message : String(cause));
   const code = cause instanceof ApiError && cause.code !== undefined ? cause.code : "PollFailed";
@@ -653,7 +652,8 @@ async function saveVideo(
   } catch (error) {
     const cause = safeLine(error instanceof Error ? error.message : String(error));
     const id = safeLine(params.taskId);
-    const code = error instanceof ApiError && error.code !== undefined ? error.code : "DownloadError";
+    const code =
+      error instanceof ApiError && error.code !== undefined ? error.code : "DownloadError";
     throw new ApiError(
       `task ${id} succeeded but its video could not be saved: ${cause}. ` +
         `The task is paid for, so do not generate it again: "mediagen video status ${id}" ` +

@@ -3,13 +3,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parse, type TomlTable } from "smol-toml";
-import { ConfigError, malformedDocumentMessage, unreadableFileMessage, unwritableFileMessage } from "./errors.js";
+import {
+  ConfigError,
+  malformedDocumentMessage,
+  unreadableFileMessage,
+  unwritableFileMessage,
+} from "./errors.js";
 import { SEED_CONFIG } from "./providers.js";
 import { shellArg, tomlKey } from "./toml.js";
 import { normalizeHttpBaseUrl } from "./util.js";
 import { adapterPath, getAdapter } from "./api/index.js";
 import type { Dialect, ProviderConfig, Task, TaskBinding } from "./types.js";
-
 
 /**
  * The one directory name every non-override location uses. Spelled once: the last
@@ -236,9 +240,7 @@ function isVendorHost(hostname: string): boolean {
 }
 
 /** Maps config text to a dialect. "qwen" is the deprecated alias of "openai". */
-function readDialect(
-  value: unknown,
-): { dialect: Dialect; deprecated: boolean } | undefined {
+function readDialect(value: unknown): { dialect: Dialect; deprecated: boolean } | undefined {
   if (value === "openai" || value === "dashscope" || value === "ark" || value === "minimax") {
     return { dialect: value, deprecated: false };
   }
@@ -430,12 +432,7 @@ function readProviderEntry(name: string, file: string, table: TomlTable): Provid
   return entry;
 }
 
-function readTaskBlock(
-  name: string,
-  task: Task,
-  file: string,
-  table: TomlTable,
-): TaskBlock {
+function readTaskBlock(name: string, task: Task, file: string, table: TomlTable): TaskBlock {
   const block: TaskBlock = {};
   const where = `[providers.${tomlKey(name)}.${task}]`;
 
@@ -462,9 +459,7 @@ function readTaskBlock(
 
     if (key === "models") {
       if (!Array.isArray(value) || value.some((entry) => typeof entry !== "string")) {
-        throw new ConfigError(
-          `models under ${where} must be an array of strings (${file})`,
-        );
+        throw new ConfigError(`models under ${where} must be an array of strings (${file})`);
       }
       block.models = value as string[];
       continue;
@@ -701,7 +696,8 @@ function selectProviderName(request: SelectionRequest, config: TaskConfig): stri
     // The id may be real, just declared for another task: say so, the way the
     // --provider path already does, instead of only listing this task's models.
     const otherTask = KNOWN_TASKS.find(
-      (task) => task !== request.task && knownModels(task, config).includes(request.model as string),
+      (task) =>
+        task !== request.task && knownModels(task, config).includes(request.model as string),
     );
     if (otherTask !== undefined) {
       throw new ConfigError(
@@ -738,4 +734,3 @@ function taskNames(entry: ProviderEntry): Task[] {
 function isTask(value: string): value is Task {
   return KNOWN_TASKS.includes(value as Task);
 }
-

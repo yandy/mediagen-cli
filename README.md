@@ -271,9 +271,13 @@ the budget, and the download has its own 600 s and is not counted against it.
 ```bash
 pnpm install
 pnpm build    # tsc -> dist/, no bundler
-pnpm test     # vitest, fully offline: fetch is stubbed everywhere
+pnpm lint     # biome: format + rules, no autofix
+pnpm test     # builds dist/, then vitest, fully offline: fetch is stubbed everywhere
 pnpm dev image generate --help
 ```
+
+`pnpm run dev:build` (`tsc -w`) and `pnpm run dev:run` (`node --watch dist/cli.js`) are the
+two-terminal loop; `pnpm run format` is the only command that writes formatting.
 
 This repo uses pnpm, pinned by `packageManager` in `package.json` (`npm i -g pnpm@12` to
 match).
@@ -282,7 +286,9 @@ Tests live in `tests/` — one file per module, imported from `../src/` — and 
 beside the sources; `vitest.config.ts` picks up `tests/**/*.test.ts` and nothing else.
 `tsc --noEmit` typechecks them too.
 
-`src/cli.ts` wires commander and maps errors to exit codes; `src/generate.ts` runs
+`src/cli.ts` declares the program and maps errors to exit codes, and the subcommands live
+in `src/commands/` — one module per subject, each registering its own subtree;
+`src/generate.ts` runs
 the pipeline (validate → resolve → call → download → report); `src/api/{qwen,ark,dashscope}.ts`
 are the dialect adapters behind the `DialectAdapter` seam in `src/types.ts`, with
 `config.ts`, `auth.ts`, `http.ts`, `download.ts` and `output.ts` around them.

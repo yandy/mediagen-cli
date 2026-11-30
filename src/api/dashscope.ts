@@ -1,10 +1,5 @@
 import { ApiError, UsageError } from "../errors.js";
-import type {
-  ImageRequest,
-  ImageResult,
-  ParsedResponse,
-  TaskAdapter,
-} from "../types.js";
+import type { ImageRequest, ImageResult, ParsedResponse, TaskAdapter } from "../types.js";
 
 /**
  * Fields only the ark dialect accepts. Receiving one here means the caller
@@ -23,9 +18,10 @@ const ARK_ONLY_FIELDS = [
  * documents no prompt-rewriting mode and no thinking switch, so these are
  * rejected instead of silently ignored by the server.
  */
-const OPENAI_ONLY_FIELDS = ["prompt_extend_mode", "enable_thinking"] as const satisfies readonly (
-  | keyof ImageRequest
-)[];
+const OPENAI_ONLY_FIELDS = [
+  "prompt_extend_mode",
+  "enable_thinking",
+] as const satisfies readonly (keyof ImageRequest)[];
 
 /** The wire wants `宽*高`; the CLI takes `WxH` on every dialect. */
 const PIXEL_PAIR = /^(\d+)x(\d+)$/;
@@ -150,15 +146,12 @@ export function parseDashscopeResponse(json: unknown, requestId?: string): Parse
  * The native error envelope reports failures at the top level — no `error`
  * object — so the generic extractor in http.ts cannot see them.
  */
-export function parseDashscopeError(
-  json: unknown,
-): { code?: string; message: string } | undefined {
+export function parseDashscopeError(json: unknown): { code?: string; message: string } | undefined {
   if (!isRecord(json)) return undefined;
   const message = typeof json.message === "string" ? json.message.trim() : "";
   if (message === "") return undefined;
 
-  const code =
-    typeof json.code === "string" && json.code !== "" ? json.code : undefined;
+  const code = typeof json.code === "string" && json.code !== "" ? json.code : undefined;
   return code === undefined ? { message } : { code, message };
 }
 

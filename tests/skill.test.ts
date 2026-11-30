@@ -23,7 +23,9 @@ describe("skills/mediagen/SKILL.md", () => {
     expect(lines[0]).toBe("---");
     expect(frontMatterEnd).toBeGreaterThan(1);
     expect(frontMatter).toContain("name: mediagen");
-    expect(frontMatter.split("\n").filter((line) => line.startsWith("description:"))).toHaveLength(1);
+    expect(frontMatter.split("\n").filter((line) => line.startsWith("description:"))).toHaveLength(
+      1,
+    );
     expect(description.length).toBeGreaterThan(80);
     expect(description.length).toBeLessThan(700);
   });

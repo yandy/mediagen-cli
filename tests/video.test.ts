@@ -97,16 +97,26 @@ function jsonResponse(body: unknown, init: { status?: number; requestId?: string
 /** Distinctive bytes: if they reach the disk, the download path really ran. */
 function videoBytes(): Response {
   return new Response(Buffer.from("\x00\x00\x00\x18ftypmp42"), {
-    status: 200, headers: { "content-type": "video/mp4" },
+    status: 200,
+    headers: { "content-type": "video/mp4" },
   });
 }
 
 async function rejection(promise: Promise<unknown>): Promise<Error> {
-  try { await promise; } catch (error) { return error as Error; }
+  try {
+    await promise;
+  } catch (error) {
+    return error as Error;
+  }
   throw new Error("expected a rejection, but the promise resolved");
 }
 
-interface ScriptedCall { url: string; method: string; headers: Record<string, string>; body?: Record<string, unknown> }
+interface ScriptedCall {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  body?: Record<string, unknown>;
+}
 
 /**
  * The Nth call gets the Nth response; the last one repeats once it runs out.
@@ -123,16 +133,22 @@ function scriptedFetch(responses: Response[]): {
   const calls: ScriptedCall[] = [];
   const notes: string[] = [];
   const timeline: string[] = [];
-  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
-    const method = init?.method ?? "GET";
-    calls.push({
-      url, method,
-      headers: (init?.headers ?? {}) as Record<string, string>,
-      ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) as Record<string, unknown> }),
-    });
-    timeline.push(`${method} ${url}`);
-    return responses[Math.min(calls.length - 1, responses.length - 1)];
-  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push({
+        url,
+        method,
+        headers: (init?.headers ?? {}) as Record<string, string>,
+        ...(init?.body === undefined
+          ? {}
+          : { body: JSON.parse(String(init.body)) as Record<string, unknown> }),
+      });
+      timeline.push(`${method} ${url}`);
+      return responses[Math.min(calls.length - 1, responses.length - 1)];
+    }),
+  );
   vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
     const text = String(chunk);
     notes.push(text);
@@ -210,26 +226,36 @@ describe("buildVideoRequest", () => {
   });
 
   it("rejects a ratio outside the shared enum", () => {
-    expect(() => buildVideoRequest("p", { ratio: "5:4", noWait: false }, "m", arkAdapter)).toThrow(UsageError);
+    expect(() => buildVideoRequest("p", { ratio: "5:4", noWait: false }, "m", arkAdapter)).toThrow(
+      UsageError,
+    );
   });
 
   it("rejects a non-positive or non-integer duration and a negative seed", () => {
-    expect(() => buildVideoRequest("p", { duration: 0, noWait: false }, "m", arkAdapter)).toThrow(UsageError);
-    expect(() => buildVideoRequest("p", { duration: 4.5, noWait: false }, "m", arkAdapter)).toThrow(UsageError);
-    expect(() => buildVideoRequest("p", { seed: -1, noWait: false }, "m", arkAdapter)).toThrow(UsageError);
+    expect(() => buildVideoRequest("p", { duration: 0, noWait: false }, "m", arkAdapter)).toThrow(
+      UsageError,
+    );
+    expect(() => buildVideoRequest("p", { duration: 4.5, noWait: false }, "m", arkAdapter)).toThrow(
+      UsageError,
+    );
+    expect(() => buildVideoRequest("p", { seed: -1, noWait: false }, "m", arkAdapter)).toThrow(
+      UsageError,
+    );
   });
 
   it("rejects a flag the dialect does not accept", () => {
-    expect(() => buildVideoRequest("p", { generateAudio: true, noWait: false }, "m", minimaxAdapter))
-      .toThrow(/"generate_audio".*minimax/);
+    expect(() =>
+      buildVideoRequest("p", { generateAudio: true, noWait: false }, "m", minimaxAdapter),
+    ).toThrow(/"generate_audio".*minimax/);
   });
 
   it("rejects watermark on a dialect that does not take it", () => {
-    expect(() => buildVideoRequest("p", { watermark: true, noWait: false }, "m", minimaxAdapter))
-      .toThrow(/"watermark".*minimax/);
-    expect(buildVideoRequest("p", { watermark: true, noWait: false }, "m", arkAdapter).watermark).toBe(
-      true,
-    );
+    expect(() =>
+      buildVideoRequest("p", { watermark: true, noWait: false }, "m", minimaxAdapter),
+    ).toThrow(/"watermark".*minimax/);
+    expect(
+      buildVideoRequest("p", { watermark: true, noWait: false }, "m", arkAdapter).watermark,
+    ).toBe(true);
   });
 
   it("rejects seed on a dialect that does not take one", () => {
@@ -251,8 +277,18 @@ describe("buildVideoRequest", () => {
       for (const field of fields) {
         let serialized = false;
         try {
-          const body = adapter.buildRequest({ model: "m", prompt: "p", [field]: field === "seed" ? 1 : field === "generate_audio" || field === "watermark" ? true : "mov" } as never);
-          serialized = body !== null && typeof body === "object" && field in (body as Record<string, unknown>);
+          const body = adapter.buildRequest({
+            model: "m",
+            prompt: "p",
+            [field]:
+              field === "seed"
+                ? 1
+                : field === "generate_audio" || field === "watermark"
+                  ? true
+                  : "mov",
+          } as never);
+          serialized =
+            body !== null && typeof body === "object" && field in (body as Record<string, unknown>);
         } catch {
           serialized = false;
         }
@@ -311,16 +347,26 @@ describe("runVideoGenerate", () => {
       jsonResponse({ id: "cgt-1" }),
       jsonResponse({ status: "queued" }),
       jsonResponse({ status: "running" }),
-      jsonResponse({ status: "succeeded", content: { video_url: "https://cdn/v.mp4" }, model: "m", duration: 5, resolution: "720p" }),
+      jsonResponse({
+        status: "succeeded",
+        content: { video_url: "https://cdn/v.mp4" },
+        model: "m",
+        duration: 5,
+        resolution: "720p",
+      }),
       videoBytes(),
     ]);
-    const result = await runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps());
+    const result = await runVideoGenerate(
+      "a cat",
+      { provider: "volcengine", noWait: false },
+      deps(),
+    );
     expect(result.taskId).toBe("cgt-1");
     expect(stub.calls[0].url).toBe(ARK_VIDEO_URL);
     expect(result.status).toBe("succeeded");
     expect(result.saved).toHaveLength(1);
     expect(result.saved[0].path).toMatch(/-0\.mp4$/);
-    expect(stub.calls.filter((c) => c.method === "POST")).toHaveLength(1);   // the paid request goes out once
+    expect(stub.calls.filter((c) => c.method === "POST")).toHaveLength(1); // the paid request goes out once
   });
 
   it("keeps the create's request id when a poll carries a different one", async () => {
@@ -334,7 +380,11 @@ describe("runVideoGenerate", () => {
       ),
       videoBytes(),
     ]);
-    const result = await runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps());
+    const result = await runVideoGenerate(
+      "a cat",
+      { provider: "volcengine", noWait: false },
+      deps(),
+    );
     expect(result.requestId).toBe("req-create");
     expect(result.taskId).toBe("cgt-1");
   });
@@ -375,7 +425,9 @@ describe("runVideoGenerate", () => {
     // One wait before each of the six polls; the cap is what keeps a long queue from
     // spending its budget on requests.
     expect(clock.sleeps).toEqual([2_000, 3_000, 4_500, 6_750, 10_000, 10_000]);
-    expect(stub.calls.filter((c) => c.method === "GET" && c.url.startsWith(ARK_VIDEO_URL))).toHaveLength(6);
+    expect(
+      stub.calls.filter((c) => c.method === "GET" && c.url.startsWith(ARK_VIDEO_URL)),
+    ).toHaveLength(6);
   });
 
   it("stops when the budget is spent and reports it as paid-but-unfinished", async () => {
@@ -385,7 +437,13 @@ describe("runVideoGenerate", () => {
       jsonResponse({ status: "running" }),
       jsonResponse({ status: "running" }),
     ]);
-    const error = await rejection(runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps({ step: 16 * 60_000 })));
+    const error = await rejection(
+      runVideoGenerate(
+        "a cat",
+        { provider: "volcengine", noWait: false },
+        deps({ step: 16 * 60_000 }),
+      ),
+    );
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).code).toBe("TaskNotFinished");
     expect((error as ApiError).taskId).toBe("cgt-1");
@@ -417,7 +475,11 @@ describe("runVideoGenerate", () => {
 
   it("does not poll at all with --no-wait", async () => {
     const stub = scriptedFetch([jsonResponse({ id: "cgt-1" })]);
-    const result = await runVideoGenerate("a cat", { provider: "volcengine", noWait: true }, deps());
+    const result = await runVideoGenerate(
+      "a cat",
+      { provider: "volcengine", noWait: true },
+      deps(),
+    );
     expect(result.status).toBe("pending");
     expect(result.saved).toEqual([]);
     expect(stub.calls).toHaveLength(1);
@@ -428,7 +490,9 @@ describe("runVideoGenerate", () => {
       jsonResponse({ id: "cgt-1" }),
       jsonResponse({ status, error: { code: "X", message: "nope" } }),
     ]);
-    const error = await rejection(runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps()));
+    const error = await rejection(
+      runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps()),
+    );
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).taskId).toBe("cgt-1");
     expect((error as ApiError).code).toBe("X");
@@ -436,13 +500,18 @@ describe("runVideoGenerate", () => {
     expect(error.message).toContain("nope");
     expect(error.message).toContain(status);
     expect(error.message).toContain("cgt-1");
-    expect(stub.calls).toHaveLength(2);   // create + the one poll that ended the task
+    expect(stub.calls).toHaveLength(2); // create + the one poll that ended the task
     expect(stub.calls.filter((c) => c.method === "POST")).toHaveLength(1);
   });
 
   it("retries a transient 5xx while polling, then gives up after five in a row", async () => {
-    const stub = scriptedFetch([jsonResponse({ id: "cgt-1" }), ...Array.from({ length: 5 }, () => new Response("", { status: 502 }))]);
-    const error = await rejection(runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps()));
+    const stub = scriptedFetch([
+      jsonResponse({ id: "cgt-1" }),
+      ...Array.from({ length: 5 }, () => new Response("", { status: 502 })),
+    ]);
+    const error = await rejection(
+      runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps()),
+    );
     expect(error).toBeInstanceOf(ApiError);
     expect(error.message).toMatch(/502/);
     // The status survives the wrapper: it is the field a caller classifies on.
@@ -460,14 +529,24 @@ describe("runVideoGenerate", () => {
   });
 
   it("does not retry a 401 while polling", async () => {
-    const stub = scriptedFetch([jsonResponse({ id: "cgt-1" }), new Response("", { status: 401 }), new Response("", { status: 401 })]);
+    const stub = scriptedFetch([
+      jsonResponse({ id: "cgt-1" }),
+      new Response("", { status: 401 }),
+      new Response("", { status: 401 }),
+    ]);
     await rejection(runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps()));
-    expect(stub.calls).toHaveLength(2);   // create + one poll
+    expect(stub.calls).toHaveLength(2); // create + one poll
   });
 
   it("propagates an unknown status instead of polling until the budget dies", async () => {
-    const stub = scriptedFetch([jsonResponse({ id: "cgt-1" }), jsonResponse({ status: "paused" }), jsonResponse({ status: "running" })]);
-    const error = await rejection(runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps()));
+    const stub = scriptedFetch([
+      jsonResponse({ id: "cgt-1" }),
+      jsonResponse({ status: "paused" }),
+      jsonResponse({ status: "running" }),
+    ]);
+    const error = await rejection(
+      runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps()),
+    );
     expect(error.message).toMatch(/paused/);
     expect(stub.calls).toHaveLength(2);
     // The state is unknown but the task is paid for: the wrapped error carries the id
@@ -482,9 +561,14 @@ describe("runVideoGenerate", () => {
     // that is paid for and still running.
     const stub = scriptedFetch([
       jsonResponse({ id: "cgt-1" }),
-      new Response("<html>not json</html>", { status: 200, headers: { "content-type": "text/html" } }),
+      new Response("<html>not json</html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      }),
     ]);
-    const error = await rejection(runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps()));
+    const error = await rejection(
+      runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps()),
+    );
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).taskId).toBe("cgt-1");
     expect(error.message).toContain("cgt-1");
@@ -497,7 +581,11 @@ describe("runVideoGenerate", () => {
 
   it("sends the create to --base-url's origin when one is given", async () => {
     const stub = scriptedFetch([jsonResponse({ id: "cgt-1" })]);
-    await runVideoGenerate("a cat", { provider: "volcengine", baseUrl: "https://proxy.example.com", noWait: true }, deps());
+    await runVideoGenerate(
+      "a cat",
+      { provider: "volcengine", baseUrl: "https://proxy.example.com", noWait: true },
+      deps(),
+    );
     expect(stub.calls[0].url).toBe("https://proxy.example.com/api/v3/contents/generations/tasks");
   });
 
@@ -507,7 +595,11 @@ describe("runVideoGenerate", () => {
     const blocker = path.join(tempDir, "blocker");
     fs.writeFileSync(blocker, "not a directory");
     const error = await rejection(
-      runVideoGenerate("a cat", { provider: "volcengine", outDir: path.join(blocker, "out"), noWait: false }, deps()),
+      runVideoGenerate(
+        "a cat",
+        { provider: "volcengine", outDir: path.join(blocker, "out"), noWait: false },
+        deps(),
+      ),
     );
     expect(error).toBeInstanceOf(UsageError);
     expect(error.message).toContain(path.join(blocker, "out"));
@@ -532,7 +624,9 @@ describe("runVideoGenerate", () => {
       jsonResponse({ status: "succeeded", content: { video_url: "https://cdn/v.mp4" } }),
       new Response("", { status: 500 }),
     ]);
-    const error = await rejection(runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps()));
+    const error = await rejection(
+      runVideoGenerate("a cat", { provider: "volcengine", noWait: false }, deps()),
+    );
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).taskId).toBe("cgt-1");
     expect(error.message).toContain("cgt-1");
@@ -645,12 +739,9 @@ describe("runVideoGenerate over the minimax dialect", () => {
       videoBytes(),
     ]);
 
-    const result = await runVideoGenerate(
-      "a cat",
-      { provider: "minimax", noWait: false },
-      deps(),
-      { MINIMAX_API_KEY: "sk-mm-1" },
-    );
+    const result = await runVideoGenerate("a cat", { provider: "minimax", noWait: false }, deps(), {
+      MINIMAX_API_KEY: "sk-mm-1",
+    });
 
     expect(result.status).toBe("succeeded");
     expect(result.saved).toHaveLength(1);
@@ -663,7 +754,10 @@ describe("runVideoGenerate over the minimax dialect", () => {
   });
 
   it("stops at the budget with the task id, exactly like ark", async () => {
-    const stub = scriptedFetch([jsonResponse({ task_id: "cgt-mm-1" }), jsonResponse({ task: { status: "running" } })]);
+    const stub = scriptedFetch([
+      jsonResponse({ task_id: "cgt-mm-1" }),
+      jsonResponse({ task: { status: "running" } }),
+    ]);
 
     const error = await rejection(
       runVideoGenerate(
@@ -682,15 +776,11 @@ describe("runVideoGenerate over the minimax dialect", () => {
   it("returns the task id without polling under --no-wait", async () => {
     const stub = scriptedFetch([jsonResponse({ task_id: "cgt-mm-1" })]);
 
-    const result = await runVideoGenerate(
-      "a cat",
-      { provider: "minimax", noWait: true },
-      deps(),
-      { MINIMAX_API_KEY: "sk-mm-1" },
-    );
+    const result = await runVideoGenerate("a cat", { provider: "minimax", noWait: true }, deps(), {
+      MINIMAX_API_KEY: "sk-mm-1",
+    });
 
     expect(result).toMatchObject({ taskId: "cgt-mm-1", status: "pending", saved: [] });
     expect(stub.calls).toHaveLength(1);
   });
 });
-

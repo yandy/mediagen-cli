@@ -1,10 +1,5 @@
 import { ApiError, UsageError } from "../errors.js";
-import type {
-  AsyncTaskAdapter,
-  AsyncTaskResult,
-  TaskOutcome,
-  VideoRequest,
-} from "../types.js";
+import type { AsyncTaskAdapter, AsyncTaskResult, TaskOutcome, VideoRequest } from "../types.js";
 
 /**
  * MiniMax H3's video API. It is a separate dialect rather than a second shape inside
@@ -22,9 +17,12 @@ import type {
  * registry already expresses the policy (`exclusiveFields: []`); this list is the
  * direct-call guard, so the two must agree.
  */
-const UNSUPPORTED_FIELDS = ["watermark", "generate_audio", "output_format", "seed"] as const satisfies readonly (
-  | keyof VideoRequest
-)[];
+const UNSUPPORTED_FIELDS = [
+  "watermark",
+  "generate_audio",
+  "output_format",
+  "seed",
+] as const satisfies readonly (keyof VideoRequest)[];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -49,9 +47,7 @@ function wireResolution(value: string): string {
 export function buildMinimaxVideoRequest(req: VideoRequest): Record<string, unknown> {
   for (const field of UNSUPPORTED_FIELDS) {
     if (req[field] !== undefined) {
-      throw new UsageError(
-        `option "${field}" is not supported by the minimax dialect; remove it`,
-      );
+      throw new UsageError(`option "${field}" is not supported by the minimax dialect; remove it`);
     }
   }
 
@@ -122,7 +118,11 @@ export function minimaxPollOutcome(json: unknown): TaskOutcome {
   if (status === "running") return { state: "running" };
 
   if (status === "succeeded") {
-    if (!isRecord(task.content) || typeof task.content.url !== "string" || task.content.url === "") {
+    if (
+      !isRecord(task.content) ||
+      typeof task.content.url !== "string" ||
+      task.content.url === ""
+    ) {
       throw new ApiError("minimax task succeeded without content.url");
     }
 
@@ -140,9 +140,7 @@ export function minimaxPollOutcome(json: unknown): TaskOutcome {
 
   // A status nobody anticipated must fail loudly: treating it as "still running" would
   // burn the whole poll budget on a paid task while the answer never changes.
-  throw new ApiError(
-    `minimax task reported the unknown status ${JSON.stringify(status)}`,
-  );
+  throw new ApiError(`minimax task reported the unknown status ${JSON.stringify(status)}`);
 }
 
 /**
@@ -150,13 +148,12 @@ export function minimaxPollOutcome(json: unknown): TaskOutcome {
  * message, http_code}}`. `error.type` is a stable category, while the numeric code the
  * vendor also embeds in `message` is text, so the category is what travels as `code`.
  */
-export function parseMinimaxError(
-  json: unknown,
-): { code?: string; message: string } | undefined {
+export function parseMinimaxError(json: unknown): { code?: string; message: string } | undefined {
   if (!isRecord(json) || json.type !== "error" || !isRecord(json.error)) return undefined;
   const message = typeof json.error.message === "string" ? json.error.message.trim() : "";
   if (message === "") return undefined;
-  const code = typeof json.error.type === "string" && json.error.type !== "" ? json.error.type : undefined;
+  const code =
+    typeof json.error.type === "string" && json.error.type !== "" ? json.error.type : undefined;
   return code === undefined ? { message } : { code, message };
 }
 

@@ -140,7 +140,11 @@ export function inferExtension(
     // `output_format: "mov"` while the clip URL carries no suffix, and naming an mov
     // `.mp4` would be a lie about the bytes in the file.
     const declared = "format" in result ? result.format?.trim().toLowerCase() : undefined;
-    if (declared !== undefined && SAFE_EXTENSION.test(declared) && KNOWN_VIDEO_EXTENSIONS.has(declared)) {
+    if (
+      declared !== undefined &&
+      SAFE_EXTENSION.test(declared) &&
+      KNOWN_VIDEO_EXTENSIONS.has(declared)
+    ) {
       return declared;
     }
 

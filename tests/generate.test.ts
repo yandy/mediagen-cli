@@ -2,14 +2,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { prepareConfigFile } from "../src/config.js";
 import { ApiError, ConfigError, UsageError } from "../src/errors.js";
-import {
-  resolveOutDir,
-  runGenerate,
-  validateSize,
-  type GenerateOptions,
-} from "../src/generate.js";
+import { resolveOutDir, runGenerate, validateSize, type GenerateOptions } from "../src/generate.js";
+import { tomlBasicString } from "../src/toml.js";
 import type { Dialect, ImageResult } from "../src/types.js";
 
 const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01]);
@@ -70,7 +65,10 @@ function jsonResponse(body: unknown, init: { status?: number; requestId?: string
   return new Response(JSON.stringify(body), { status: init.status ?? 200, headers });
 }
 
-function apiResponse(data: unknown[], extra: { usage?: unknown; requestId?: string } = {}): Response {
+function apiResponse(
+  data: unknown[],
+  extra: { usage?: unknown; requestId?: string } = {},
+): Response {
   const body: Record<string, unknown> = { created: 1_700_000_000, data };
   if (extra.usage !== undefined) body.usage = extra.usage;
   return jsonResponse(body, { requestId: extra.requestId });
@@ -271,28 +269,44 @@ describe("validateSize", () => {
 });
 
 describe("resolveOutDir", () => {
+  /*
+   * Built from the root the platform actually has. A literal "/flag/out" is absolute on
+   * POSIX only: on Windows `path.resolve` makes it the drive-relative "D:\\flag\\out",
+   * which is why these five tests failed the first time the suite ran there.
+   */
+  const root = path.parse(process.cwd()).root;
+  const at = (...parts: string[]): string => path.join(root, ...parts);
+  const FLAG = at("flag", "out");
+  const CONFIG = at("config", "out");
+  const CWD = at("cwd");
+  const HOME = at("home", "u");
+
   it("prefers the flag over the config value and the cwd", () => {
-    expect(resolveOutDir("/flag/out", "/config/out", "/cwd", "/home/u")).toBe("/flag/out");
+    expect(resolveOutDir(FLAG, CONFIG, CWD, HOME)).toBe(FLAG);
   });
 
   it("falls back to the config value, then to the cwd", () => {
-    expect(resolveOutDir(undefined, "/config/out", "/cwd", "/home/u")).toBe("/config/out");
-    expect(resolveOutDir(undefined, undefined, "/cwd", "/home/u")).toBe("/cwd");
+    expect(resolveOutDir(undefined, CONFIG, CWD, HOME)).toBe(CONFIG);
+    expect(resolveOutDir(undefined, undefined, CWD, HOME)).toBe(CWD);
   });
 
   it("resolves a relative directory against the cwd", () => {
-    expect(resolveOutDir("media-out", undefined, "/cwd", "/home/u")).toBe("/cwd/media-out");
-    expect(resolveOutDir("./nested/out", undefined, "/cwd", "/home/u")).toBe("/cwd/nested/out");
+    expect(resolveOutDir("media-out", undefined, CWD, HOME)).toBe(path.join(CWD, "media-out"));
+    expect(resolveOutDir("./nested/out", undefined, CWD, HOME)).toBe(
+      path.join(CWD, "nested", "out"),
+    );
   });
 
   it("expands a leading ~ to the home directory", () => {
-    expect(resolveOutDir("~/media-out", undefined, "/cwd", "/home/u")).toBe("/home/u/media-out");
-    expect(resolveOutDir("~", undefined, "/cwd", "/home/u")).toBe("/home/u");
-    expect(resolveOutDir(undefined, "~/from-config", "/cwd", "/home/u")).toBe("/home/u/from-config");
+    expect(resolveOutDir("~/media-out", undefined, CWD, HOME)).toBe(path.join(HOME, "media-out"));
+    expect(resolveOutDir("~", undefined, CWD, HOME)).toBe(HOME);
+    expect(resolveOutDir(undefined, "~/from-config", CWD, HOME)).toBe(
+      path.join(HOME, "from-config"),
+    );
   });
 
   it("leaves a ~ that is not a home shorthand alone", () => {
-    expect(resolveOutDir("~other/out", undefined, "/cwd", "/home/u")).toBe("/cwd/~other/out");
+    expect(resolveOutDir("~other/out", undefined, CWD, HOME)).toBe(path.join(CWD, "~other", "out"));
   });
 });
 
@@ -364,7 +378,10 @@ models = ["qwen-image-2.0-pro"]
           JSON.stringify({
             output: {
               choices: [
-                { finish_reason: "stop", message: { role: "assistant", content: [{ image: imageUrl("fox") }] } },
+                {
+                  finish_reason: "stop",
+                  message: { role: "assistant", content: [{ image: imageUrl("fox") }] },
+                },
               ],
             },
             usage: { image_count: 1, width: 1024, height: 1024 },
@@ -531,7 +548,9 @@ models = ["some-model"]
 `);
     const forbidden = stubFetchForbidden();
 
-    const error = await rejection(runGenerate("a cat", options({ provider: "my-proxy" }), NO_KEY_ENV));
+    const error = await rejection(
+      runGenerate("a cat", options({ provider: "my-proxy" }), NO_KEY_ENV),
+    );
 
     expect(error).toBeInstanceOf(ConfigError);
     expect(error.message).toContain("mediagen login --provider my-proxy");
@@ -598,7 +617,11 @@ models = ["some-model"]
 
     const result = await runGenerate(
       "split the layers",
-      options({ provider: "volcengine", images: ["https://example.com/ref.png"], layerDecomposition: true }),
+      options({
+        provider: "volcengine",
+        images: ["https://example.com/ref.png"],
+        layerDecomposition: true,
+      }),
       ARK_ENV,
     );
 
@@ -700,7 +723,14 @@ models = ["some-model"]
 
   it("accepts the top of the documented --n range", async () => {
     const stub = stubFetch(() =>
-      apiResponse([imageItem("a"), imageItem("b"), imageItem("c"), imageItem("d"), imageItem("e"), imageItem("f")]),
+      apiResponse([
+        imageItem("a"),
+        imageItem("b"),
+        imageItem("c"),
+        imageItem("d"),
+        imageItem("e"),
+        imageItem("f"),
+      ]),
     );
 
     const result = await runGenerate("six cats", options({ n: 6 }), QWEN_ENV);
@@ -729,7 +759,9 @@ models = ["some-model"]
       QWEN_ENV,
     );
 
-    expect(stub.calls[0]?.url).toBe("https://proxy.example.com/compatible-mode/v1/images/generations");
+    expect(stub.calls[0]?.url).toBe(
+      "https://proxy.example.com/compatible-mode/v1/images/generations",
+    );
     expect(result.provider.base_url).toBe("https://proxy.example.com");
     // Loading may seed config.toml; the one-off --base-url must not be written into it.
     const written = fs.readFileSync(path.join(configHome, "config.toml"), "utf8");
@@ -741,7 +773,9 @@ models = ["some-model"]
 
     await runGenerate("a cat", options({ baseUrl: "https://proxy.example.com/" }), QWEN_ENV);
 
-    expect(stub.calls[0]?.url).toBe("https://proxy.example.com/compatible-mode/v1/images/generations");
+    expect(stub.calls[0]?.url).toBe(
+      "https://proxy.example.com/compatible-mode/v1/images/generations",
+    );
   });
 
   it("rejects a --base-url that still carries the vendor API prefix", async () => {
@@ -779,7 +813,9 @@ models = ["some-model"]
   it("prefers --out-dir over the configured output_dir", async () => {
     const fromConfig = path.join(tempDir, "from-config");
     const fromFlag = path.join(tempDir, "from-flag");
-    writeConfigFor(`output_dir = "${fromConfig}"`);
+    // tomlBasicString, not a template literal: a Windows path is full of backslashes, which
+    // a TOML basic string reads as escapes (`C:\Users` is an invalid \U sequence).
+    writeConfigFor(`output_dir = ${tomlBasicString(fromConfig)}`);
     stubFetch(() => apiResponse([imageItem("dir")]));
 
     const result = await runGenerate("a cat", options({ outDir: fromFlag }), QWEN_ENV);
@@ -790,7 +826,7 @@ models = ["some-model"]
 
   it("falls back to the configured output_dir when --out-dir is absent", async () => {
     const fromConfig = path.join(tempDir, "from-config");
-    writeConfigFor(`output_dir = "${fromConfig}"`);
+    writeConfigFor(`output_dir = ${tomlBasicString(fromConfig)}`);
     stubFetch(() => apiResponse([imageItem("dir")]));
 
     const result = await runGenerate("a cat", options({ outDir: undefined }), QWEN_ENV);
@@ -871,15 +907,22 @@ models = ["some-model"]
   });
 
   it("omits seed from ark sub-requests when no seed was given", async () => {
-    const stub = stubFetch((call, index) => apiResponse([imageItem(`plain-${index}`)]));
+    const stub = stubFetch((_call, index) => apiResponse([imageItem(`plain-${index}`)]));
 
-    const result = await runGenerate("two cats", options({ provider: "volcengine", n: 2 }), ARK_ENV);
+    const result = await runGenerate(
+      "two cats",
+      options({ provider: "volcengine", n: 2 }),
+      ARK_ENV,
+    );
 
     expect(stub.calls).toHaveLength(2);
     for (const call of stub.calls) {
       expect(call.body).not.toHaveProperty("seed");
     }
-    expect(result.saved.map((file) => file.url)).toEqual([imageUrl("plain-0"), imageUrl("plain-1")]);
+    expect(result.saved.map((file) => file.url)).toEqual([
+      imageUrl("plain-0"),
+      imageUrl("plain-1"),
+    ]);
   });
 
   it("keeps the successes when one ark sub-request fails entirely", async () => {
@@ -889,7 +932,11 @@ models = ["some-model"]
         : apiResponse([imageItem(`ok-${index}`)]),
     );
 
-    const result = await runGenerate("three cats", options({ provider: "volcengine", n: 3 }), ARK_ENV);
+    const result = await runGenerate(
+      "three cats",
+      options({ provider: "volcengine", n: 3 }),
+      ARK_ENV,
+    );
 
     expect(stub.calls).toHaveLength(3);
     expect(result.saved.map((file) => file.url)).toEqual([imageUrl("ok-0"), imageUrl("ok-2")]);
@@ -901,13 +948,20 @@ models = ["some-model"]
   });
 
   it("reports a transport failure in one ark sub-request as a failure, not a thrown error", async () => {
-    const stub = stubFetch((_call, index) =>
+    stubFetch((_call, index) =>
       index === 0
-        ? jsonResponse({ error: { code: "InternalServiceError", message: "ark is unavailable" } }, { status: 500 })
+        ? jsonResponse(
+            { error: { code: "InternalServiceError", message: "ark is unavailable" } },
+            { status: 500 },
+          )
         : apiResponse([imageItem(`ok-${index}`)]),
     );
 
-    const result = await runGenerate("two cats", options({ provider: "volcengine", n: 2 }), ARK_ENV);
+    const result = await runGenerate(
+      "two cats",
+      options({ provider: "volcengine", n: 2 }),
+      ARK_ENV,
+    );
 
     expect(result.saved.map((file) => file.url)).toEqual([imageUrl("ok-1")]);
     expect(result.response.failures).toHaveLength(1);
@@ -915,9 +969,7 @@ models = ["some-model"]
   });
 
   it("throws an ApiError carrying the first failure code when every sub-request fails", async () => {
-    stubFetch((_call, index) =>
-      apiResponse([imageError(`Code${index}`, `blocked ${index}`)]),
-    );
+    stubFetch((_call, index) => apiResponse([imageError(`Code${index}`, `blocked ${index}`)]));
 
     const error = await rejection(
       runGenerate("two cats", options({ provider: "volcengine", n: 2 }), ARK_ENV),
@@ -939,7 +991,11 @@ models = ["some-model"]
         : apiResponse([imageItem("second")], { usage: { total_tokens: 7 }, requestId: "req-1" }),
     );
 
-    const result = await runGenerate("two cats", options({ provider: "volcengine", n: 2 }), ARK_ENV);
+    const result = await runGenerate(
+      "two cats",
+      options({ provider: "volcengine", n: 2 }),
+      ARK_ENV,
+    );
 
     expect(result.response.usage).toEqual({ total_tokens: 7 });
     expect(result.response.requestId).toBe("req-1");
@@ -974,13 +1030,19 @@ models = ["some-model"]
 
     const result = await runGenerate(
       "split the layers",
-      options({ provider: "volcengine", images: ["https://example.com/ref.png"], layerDecomposition: true }),
+      options({
+        provider: "volcengine",
+        images: ["https://example.com/ref.png"],
+        layerDecomposition: true,
+      }),
       ARK_ENV,
     );
 
     expect(result.saved.map((file) => file.index)).toEqual([0, 1]);
     // The saved-media union now also covers video results; zIndex is image-only.
-    expect(result.saved.map((file) => (file.meta as ImageResult | undefined)?.zIndex)).toEqual([0, 1]);
+    expect(result.saved.map((file) => (file.meta as ImageResult | undefined)?.zIndex)).toEqual([
+      0, 1,
+    ]);
     expect(result.response.failures).toEqual([
       { code: "LayerFailed", message: "layer 2 could not be rendered" },
     ]);
@@ -1164,7 +1226,11 @@ models = ["some-model"]
           : apiResponse([imageItem("ok")]),
       );
 
-      const result = await runGenerate("two cats", options({ provider: "volcengine", n: 2 }), ARK_ENV);
+      const result = await runGenerate(
+        "two cats",
+        options({ provider: "volcengine", n: 2 }),
+        ARK_ENV,
+      );
 
       expect(stub.calls).toHaveLength(2);
       expect(result.saved).toHaveLength(1);

@@ -7,44 +7,63 @@ on:
     branches: [main]
 
 # Superseded runs on the *same* ref are cancelled (rapid pushes to a PR branch).
-# A push to main and its PR key differently (`refs/heads/main` vs
-# `refs/pull/N/merge`), so they run alongside each other, not instead.
+# A push to main and its PR key differently (`refs/heads/main` vs `refs/pull/N/merge`),
+# so they run alongside each other, not instead.
 concurrency:
   group: test-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    strategy:
+      # One red cell should not hide the other three: a Windows-only failure and a
+      # Node-22-only failure are different findings.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        # 22.18 is the floor `engines.node` has always claimed and never been tested on;
+        # 24 is what releases publish from. Windows is in the matrix because the CLI is
+        # spawned through a bin shim on both platforms, and only one of those shims had
+        # ever been executed here.
+        node: ["22.18", "24"]
     steps:
       - uses: actions/checkout@v7
-      # One step: pnpm and Node 24, the store cache, and a frozen install that
-      # fails when pnpm-lock.yaml is missing or out of date with package.json.
+      # One step: pnpm and Node, the store cache, and a frozen install that fails when
+      # pnpm-lock.yaml is missing or out of date with package.json.
       - uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@${{ matrix.node }}
           cache: true
           require-lockfile: true
-      # The suite a developer runs, unmodified: tests/cli.entry.test.ts already
-      # builds dist/ for its own assertions.
-      - run: pnpm typecheck && pnpm test
-      # The plain build, plus the only check that the published tarball really
-      # carries dist/ and skills/ — a broken "files" array ships an empty package.
-      - run: pnpm build
+      - run: pnpm run lint
+      - run: pnpm typecheck
+      # The suite builds dist/ first (`pretest`), so no separate build step is needed
+      # before it. One cell measures coverage; four cells measuring it would report the
+      # same number four times.
+      - name: Run tests with coverage
+        if: matrix.os == 'ubuntu-latest' && matrix.node == '24'
+        run: pnpm run coverage
+      - name: Run tests
+        if: matrix.os != 'ubuntu-latest' || matrix.node != '24'
+        run: pnpm test
+      # The release gates: the tarball's contents, and the tarball installed the way a
+      # user installs it. Once, on the cell that publishes.
       - name: Assert the tarball carries every built module and the skill
+        if: matrix.os == 'ubuntu-latest' && matrix.node == '24'
         run: |
           # The real tarball, not `--dry-run --json`: the packed file list is what
           # ships, and `--json` interleaves lifecycle output (prepack builds dist/)
           # with its JSON, so a single JSON.parse cannot be trusted.
           pnpm pack --out /tmp/packed.tgz
           tar -tzf /tmp/packed.tgz > /tmp/pack-files.txt
-          # `dist/` is a tree of modules now, not one bundle: `dist/cli.js` can be in
-          # the tarball while a companion it imports is missing, so the expected list
-          # is this build's own file list rather than two hard-coded paths.
+          # `dist/` is a tree of modules, not one bundle: `dist/cli.js` can be in the
+          # tarball while a companion it imports is missing, so the expected list is
+          # this build's own file list rather than two hard-coded paths.
           { echo "skills/mediagen/SKILL.md"; find dist -name '*.js' | sort; } > /tmp/pack-expected.txt
-          # One check, one diagnostic: a failure names every missing path and dumps
-          # the list, so a red run says which file the "files" array dropped.
+          # One check, one diagnostic: a failure names every missing path and dumps the
+          # list, so a red run says which file the "files" array dropped.
           node -e '
           const fs = require("node:fs");
           const list = (file) => fs.readFileSync(file, "utf8").split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
@@ -58,3 +77,19 @@ jobs:
           }
           console.log(`tarball carries all ${expected.length} expected paths (${packed.length} entries)`);
           '
+      - name: Install the tarball and run it, as a user would
+        if: matrix.os == 'ubuntu-latest' && matrix.node == '24'
+        run: |
+          # `tsc` writes dist/cli.js 0644 and the build never chmods it. This is where
+          # that is proven to be enough: `pnpm pack` marks a `bin` target 0755 in the
+          # tarball, `npm i -g` chmods the linked target, and pnpm's `.bin` entry is a
+          # shim that names node. Both installers are exercised, because a release cannot
+          # be taken back.
+          npm i -g --prefix /tmp/mediagen-npm /tmp/packed.tgz
+          /tmp/mediagen-npm/bin/mediagen --version
+          /tmp/mediagen-npm/bin/mediagen skills install --dir /tmp/mediagen-npm/skills
+
+          mkdir -p /tmp/mediagen-pnpm
+          echo '{"name":"smoke","version":"1.0.0","private":true}' > /tmp/mediagen-pnpm/package.json
+          pnpm add --dir /tmp/mediagen-pnpm /tmp/packed.tgz
+          /tmp/mediagen-pnpm/node_modules/.bin/mediagen --version

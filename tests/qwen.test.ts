@@ -183,17 +183,11 @@ describe("parseQwenResponse", () => {
 
   it("maps every data entry in order", () => {
     const parsed = parseQwenResponse({
-      data: [
-        { url: "https://example.com/first.png" },
-        { url: "https://example.com/second.png" },
-      ],
+      data: [{ url: "https://example.com/first.png" }, { url: "https://example.com/second.png" }],
     });
 
     expect(parsed).toEqual({
-      images: [
-        { url: "https://example.com/first.png" },
-        { url: "https://example.com/second.png" },
-      ],
+      images: [{ url: "https://example.com/first.png" }, { url: "https://example.com/second.png" }],
       failures: [],
     });
   });
@@ -224,9 +218,7 @@ describe("parseQwenResponse", () => {
   });
 
   it("throws ApiError when data is not an array", () => {
-    const error = thrownBy(() =>
-      parseQwenResponse({ data: "https://example.com/result.png" }),
-    );
+    const error = thrownBy(() => parseQwenResponse({ data: "https://example.com/result.png" }));
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error.message).toContain("data");
@@ -259,10 +251,7 @@ describe("QwenDialect", () => {
 
     expect(QwenDialect.buildRequest(req)).toEqual(buildQwenRequest(req));
     expect(
-      QwenDialect.parseResponse(
-        { data: [{ url: "https://example.com/result.png" }] },
-        "req-123",
-      ),
+      QwenDialect.parseResponse({ data: [{ url: "https://example.com/result.png" }] }, "req-123"),
     ).toEqual({
       images: [{ url: "https://example.com/result.png" }],
       failures: [],

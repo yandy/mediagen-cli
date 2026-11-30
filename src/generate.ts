@@ -175,9 +175,7 @@ export function missingKeyError(provider: ProviderConfig): ConfigError {
   const hints = [`run "mediagen login --provider ${shellArg(provider.name)}"`];
   if (provider.api_key_env) hints.push(`set ${provider.api_key_env}`);
   hints.push("pass --api-key");
-  return new ConfigError(
-    `no API key found for provider "${provider.name}": ${hints.join(", ")}`,
-  );
+  return new ConfigError(`no API key found for provider "${provider.name}": ${hints.join(", ")}`);
 }
 
 /** Copies only the options the caller actually set, so the wire body stays clean. */
@@ -223,8 +221,7 @@ function fanOut(request: ImageRequest, count: number, seed: number | undefined):
  */
 function failedResponse(error: unknown): ParsedResponse {
   const message = error instanceof Error ? error.message : String(error);
-  const code =
-    error instanceof ApiError && error.code !== undefined ? error.code : "RequestFailed";
+  const code = error instanceof ApiError && error.code !== undefined ? error.code : "RequestFailed";
   return { images: [], failures: [{ code, message }] };
 }
 
@@ -305,7 +302,8 @@ export async function runGenerate(
     { provider: opts.provider, model: opts.model, task: "image" },
     config,
   );
-  const provider = baseUrl === undefined ? binding.provider : { ...binding.provider, base_url: baseUrl };
+  const provider =
+    baseUrl === undefined ? binding.provider : { ...binding.provider, base_url: baseUrl };
   const resolved: typeof binding = { ...binding, provider };
 
   const adapter = getAdapter(binding.dialect, "image");
@@ -324,8 +322,7 @@ export async function runGenerate(
   const outDir = resolveOutDir(opts.outDir, config.output_dir);
   ensureOutDir(outDir);
 
-  const fanOutRequests =
-    binding.dialect === "ark" && n > 1 ? fanOut(request, n, seed) : [request];
+  const fanOutRequests = binding.dialect === "ark" && n > 1 ? fanOut(request, n, seed) : [request];
   const responses =
     fanOutRequests.length === 1
       ? [await callApi({ binding: resolved, apiKey: auth.key, request: fanOutRequests[0] })]

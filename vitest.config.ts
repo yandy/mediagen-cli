@@ -15,5 +15,20 @@ export default defineConfig({
     // Isolates HOME/XDG/config for every file, and fails a file that dirties the
     // repository root. See vitest.sandbox.ts.
     setupFiles: ["./vitest.sandbox.ts"],
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.ts"],
+      reporter: ["text-summary"],
+      // Measured on 2026-11-30: statements 94.9, branches 89.05, functions 96.06,
+      // lines 96.63. Each floor is that number floored, minus one point of slack: a
+      // threshold nobody can move without writing tests first is a threshold that gets
+      // lowered the first time it blocks a refactor.
+      thresholds: {
+        statements: 93,
+        branches: 88,
+        functions: 95,
+        lines: 95,
+      },
+    },
   },
 });

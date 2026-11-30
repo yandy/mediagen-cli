@@ -22,7 +22,7 @@ npmjs.com → `@yandy0725/mediagen-cli` → Settings → Trusted Publisher → G
 
 ```bash
 # 1. 确认全部通过（CI 也会跑，但发布前自己看一眼）
-pnpm typecheck && pnpm test
+pnpm run lint && pnpm typecheck && pnpm test
 
 # 2. 升级版本号并提交（不打 tag）
 pnpm version <x.y.z> --no-git-tag-version
@@ -58,10 +58,11 @@ gh run watch
   `pnpm publish --provenance --no-git-checks` 换成 `npm publish --provenance`（install /
   test 那几步不用动），然后升号重建 Release。这是两条不同的路子：本地发布不碰 workflow，
   CI 发布才要改。
-- CI（`.github/workflows/test.yml`）在 `push` 到 `main` 和所有 PR 上跑，只在
-  `ubuntu-latest` + Node 24。Windows 不在矩阵里：`tests/cli.entry.test.ts` 直接 spawn
-  npm 的 `.bin` shim，Windows 上那是 `.cmd`，不是一次矩阵配置能解决的。
+- CI（`.github/workflows/test.yml`）在 `push` 到 `main` 和所有 PR 上跑，矩阵是
+  `ubuntu-latest` / `windows-latest` × Node `22.18` / `24`：22.18 是 `engines.node` 声明的
+  下限，24 是发布用的版本。Windows 侧靠 `tests/cli.process.test.ts` 生成 npm 同款 `.cmd`
+  shim 来跑，不是跳过。
 - tarball 必须带 `skills/`：`mediagen skills install` 是从已安装的包里读技能再拷出去的。
-  CI 里 `pnpm pack` 之后对 tarball 内容的断言（`.github/workflows/test.yml`）盖这一条，
-  发布前确认它是绿的；`tests/cli.entry.test.ts` 另有一条离线的断言盯着 `files` 里的
-  `skills`。
+  CI 里 `pnpm pack` 之后的两步盖这一条 —— 对 tarball 内容的断言，以及把 tarball 真的
+  `npm i -g` / `pnpm add` 一遍再跑 `mediagen --version` 和 `skills install`。发布前确认这两
+  步是绿的：发出去的版本收不回来。

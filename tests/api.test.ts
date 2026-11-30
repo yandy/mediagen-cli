@@ -40,9 +40,7 @@ describe("getAdapter", () => {
 
   it("gives each image adapter a path that starts at the origin's version segment", () => {
     expect(getAdapter("ark", "image").createPath).toBe("/api/v3/images/generations");
-    expect(getAdapter("openai", "image").createPath).toBe(
-      "/compatible-mode/v1/images/generations",
-    );
+    expect(getAdapter("openai", "image").createPath).toBe("/compatible-mode/v1/images/generations");
   });
 
   it("names the implemented tasks when the dialect has no adapter for the task", () => {

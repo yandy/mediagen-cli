@@ -467,7 +467,10 @@ describe("help examples name providers that exist", () => {
 
   it("uses no provider name outside the seed in either help text", async () => {
     const known = knownNames();
-    for (const argv of [["image", "generate", "--help"], ["image", "edit", "--help"]]) {
+    for (const argv of [
+      ["image", "generate", "--help"],
+      ["image", "edit", "--help"],
+    ]) {
       const result = await run(argv);
       const exampleLines = result.stdout
         .split("\n")
@@ -490,7 +493,9 @@ describe("config show: deprecated aliases and missing protocols", () => {
     const result = await run(["config", "show"]);
 
     expect(result.code).toBe(0);
-    expect(result.stdout).toMatch(/api_type: openai \(config\.toml\); declared as the deprecated alias "qwen"/);
+    expect(result.stdout).toMatch(
+      /api_type: openai \(config\.toml\); declared as the deprecated alias "qwen"/,
+    );
   });
 
   it("marks a task-declared qwen the same way", async () => {
@@ -501,7 +506,9 @@ describe("config show: deprecated aliases and missing protocols", () => {
     const result = await run(["config", "show"]);
 
     expect(result.code).toBe(0);
-    expect(result.stdout).toMatch(/api_type: openai \(config\.toml\); declared as the deprecated alias "qwen"/);
+    expect(result.stdout).toMatch(
+      /api_type: openai \(config\.toml\); declared as the deprecated alias "qwen"/,
+    );
   });
 
   it("reports api_type as missing when neither the account nor a task declares one", async () => {
@@ -517,11 +524,15 @@ describe("config show: deprecated aliases and missing protocols", () => {
 
   it("says so when config add translated the deprecated alias", async () => {
     const result = await run([
-      "config", "add",
+      "config",
+      "add",
       "oldname",
-      "--api-type", "qwen",
-      "--base-url", "https://gw.example.com",
-      "--model", "m",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://gw.example.com",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(0);
@@ -639,7 +650,9 @@ models = ["some-model"]
 
     expect(result.code).toBe(0);
     const payload = JSON.parse(result.stdout) as Record<string, unknown>;
-    const gw = (payload.providers as Record<string, unknown>[]).find((entry) => entry.name === "gw");
+    const gw = (payload.providers as Record<string, unknown>[]).find(
+      (entry) => entry.name === "gw",
+    );
     const tasks = gw?.tasks as Record<string, unknown>[];
     const image = tasks.find((task) => task.task === "image");
     const video = tasks.find((task) => task.task === "video");
@@ -667,7 +680,7 @@ models = ["some-model"]
 
     const providers = payload.providers as Record<string, unknown>[];
     const dashscope = providers.find((entry) => entry.name === "dashscope");
-    const dashscopeImage = (dashscope?.tasks as Record<string, unknown>[]).find(
+    const dashscopeImage = (dashscope?.tasks as Record<string, unknown>[] | undefined)?.find(
       (task) => task.task === "image",
     );
     expect(dashscopeImage?.default).toEqual({ value: "my-qwen", source: "config.toml" });
@@ -707,15 +720,19 @@ models = ["some-model"]
     const providers = JSON.parse(result.stdout).providers as Record<string, unknown>[];
     const good = providers.find((p) => p.name === "good");
     const broken = providers.find((p) => p.name === "broken");
-    expect((good?.tasks as Record<string, unknown>[])[0]?.endpoint).toBe(
+    expect((good?.tasks as Record<string, unknown>[] | undefined)?.[0]?.endpoint).toBe(
       "https://proxy.example.com/api/v3/images/generations",
     );
     // A base_url that cannot be parsed gets no endpoint at all, rather than a throw.
-    expect((broken?.tasks as Record<string, unknown>[])[0]).not.toHaveProperty("endpoint");
+    expect((broken?.tasks as Record<string, unknown>[] | undefined)?.[0]).not.toHaveProperty(
+      "endpoint",
+    );
   });
 
   it("reports an incomplete provider instead of failing", async () => {
-    writeConfig('[providers.half-baked]\napi_type = "ark"\nbase_url = "https://proxy.example.com"\n');
+    writeConfig(
+      '[providers.half-baked]\napi_type = "ark"\nbase_url = "https://proxy.example.com"\n',
+    );
 
     const result = await run(["config", "show"]);
 
@@ -729,11 +746,17 @@ models = ["some-model"]
 describe("mediagen config add", () => {
   it("creates a provider table that config show can then resolve", async () => {
     const result = await run([
-      "config", "add", "my-proxy",
-      "--api-type", "qwen",
-      "--base-url", "https://proxy.example.com",
-      "--model", "qwen-image-3.0",
-      "--api-key-env", "MY_PROXY_KEY",
+      "config",
+      "add",
+      "my-proxy",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://proxy.example.com",
+      "--model",
+      "qwen-image-3.0",
+      "--api-key-env",
+      "MY_PROXY_KEY",
     ]);
 
     expect(result.code).toBe(0);
@@ -747,10 +770,15 @@ describe("mediagen config add", () => {
 
   it("quotes a provider name that is not a bare TOML key", async () => {
     const result = await run([
-      "config", "add", "my.proxy",
-      "--api-type", "ark",
-      "--base-url", "https://p.example.com",
-      "--model", "m",
+      "config",
+      "add",
+      "my.proxy",
+      "--api-type",
+      "ark",
+      "--base-url",
+      "https://p.example.com",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(0);
@@ -765,10 +793,15 @@ describe("mediagen config add", () => {
 
   it("tells the user to add a model instead of a second provider", async () => {
     const result = await run([
-      "config", "add", "dashscope",
-      "--api-type", "qwen",
-      "--base-url", "https://dashscope.aliyuncs.com",
-      "--model", "qwen-image-3.0",
+      "config",
+      "add",
+      "dashscope",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://dashscope.aliyuncs.com",
+      "--model",
+      "qwen-image-3.0",
     ]);
 
     expect(result.code).toBe(2);
@@ -777,10 +810,15 @@ describe("mediagen config add", () => {
 
   it("refuses a name that already exists", async () => {
     const result = await run([
-      "config", "add", "dashscope",
-      "--api-type", "qwen",
-      "--base-url", "https://x.example.com",
-      "--model", "m",
+      "config",
+      "add",
+      "dashscope",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://x.example.com",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(2);
@@ -799,10 +837,15 @@ describe("mediagen config add", () => {
     const before = readConfig();
 
     const result = await run([
-      "config", "add", "my-proxy",
-      "--api-type", "qwen",
-      "--base-url", "proxy.example.com",
-      "--model", "m",
+      "config",
+      "add",
+      "my-proxy",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "proxy.example.com",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(2);
@@ -815,10 +858,15 @@ describe("mediagen config add", () => {
     );
 
     const result = await run([
-      "config", "add", "p2",
-      "--api-type", "ark",
-      "--base-url", "https://p2.example.com",
-      "--model", "m2",
+      "config",
+      "add",
+      "p2",
+      "--api-type",
+      "ark",
+      "--base-url",
+      "https://p2.example.com",
+      "--model",
+      "m2",
     ]);
 
     expect(result.code).toBe(0);
@@ -830,13 +878,18 @@ describe("mediagen config add", () => {
 });
 
 describe("mediagen config add: value hygiene", () => {
-  const add = (
-    args: string[],
-  ): Promise<{ code: number; stdout: string; stderr: string }> => run(["config", "add", ...args]);
+  const add = (args: string[]): Promise<{ code: number; stdout: string; stderr: string }> =>
+    run(["config", "add", ...args]);
 
   it("strips a trailing slash from --base-url", async () => {
     const result = await add([
-      "p1", "--api-type", "qwen", "--base-url", "https://k.example.com/", "--model", "m",
+      "p1",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://k.example.com/",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(0);
@@ -845,7 +898,13 @@ describe("mediagen config add: value hygiene", () => {
 
   it("trims a padded --base-url instead of persisting the spaces", async () => {
     const result = await add([
-      "p1", "--api-type", "qwen", "--base-url", "  https://k.example.com  ", "--model", "m",
+      "p1",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "  https://k.example.com  ",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(0);
@@ -854,8 +913,15 @@ describe("mediagen config add: value hygiene", () => {
 
   it("rejects a blank --api-key-env", async () => {
     const result = await add([
-      "p1", "--api-type", "qwen", "--base-url", "https://k.example.com", "--model", "m",
-      "--api-key-env", "   ",
+      "p1",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://k.example.com",
+      "--model",
+      "m",
+      "--api-key-env",
+      "   ",
     ]);
 
     expect(result.code).toBe(2);
@@ -868,7 +934,13 @@ describe("mediagen config add: value hygiene", () => {
 
   it("rejects a --base-url carrying a query string", async () => {
     const result = await add([
-      "p1", "--api-type", "qwen", "--base-url", "https://k.example.com/v1?x=1", "--model", "m",
+      "p1",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://k.example.com/v1?x=1",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(2);
@@ -879,7 +951,13 @@ describe("mediagen config add: value hygiene", () => {
 
   it("rejects a blank provider name", async () => {
     const result = await add([
-      "", "--api-type", "qwen", "--base-url", "https://k.example.com", "--model", "m",
+      "",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://k.example.com",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(2);
@@ -899,14 +977,19 @@ describe("mediagen config add: protecting the file", () => {
   it("refuses a config.toml it cannot append to faithfully, and changes nothing", async () => {
     // An inline `providers` table cannot later be extended by a [providers.<name>]
     // header: TOML forbids redefining it. The rewrite must refuse, not mangle.
-    writeConfig(
-      'providers = { old = { api_type = "ark", base_url = "https://o.example.com" } }\n',
-    );
+    writeConfig('providers = { old = { api_type = "ark", base_url = "https://o.example.com" } }\n');
     const before = readConfig();
 
     const result = await run([
-      "config", "add", "brandnew",
-      "--api-type", "qwen", "--base-url", "https://k.example.com", "--model", "m",
+      "config",
+      "add",
+      "brandnew",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://k.example.com",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(2);
@@ -933,8 +1016,15 @@ describe("mediagen config add: protecting the file", () => {
     writeConfig(original);
 
     const result = await run([
-      "config", "add", "p2",
-      "--api-type", "ark", "--base-url", "https://p2.example.com", "--model", "m2",
+      "config",
+      "add",
+      "p2",
+      "--api-type",
+      "ark",
+      "--base-url",
+      "https://p2.example.com",
+      "--model",
+      "m2",
     ]);
 
     expect(result.code).toBe(0);
@@ -975,17 +1065,21 @@ describe("mediagen config: unwritable config dir", () => {
 
 describe("mediagen with no default provider", () => {
   it("tells login to set default_provider rather than naming an empty provider", async () => {
-    writeConfig('[providers.p1]\napi_type = "qwen"\nbase_url = "https://k.example.com"\n\n[providers.p1.image]\ndefault = "m"\nmodels = ["m"]\n');
+    writeConfig(
+      '[providers.p1]\napi_type = "qwen"\nbase_url = "https://k.example.com"\n\n[providers.p1.image]\ndefault = "m"\nmodels = ["m"]\n',
+    );
 
     const result = await run(["login", "--api-key", API_KEY]);
 
     expect(result.code).toBe(2);
     expect(result.stderr).toContain("default_provider");
-    expect(result.stderr).not.toContain('[providers.]');
+    expect(result.stderr).not.toContain("[providers.]");
   });
 
   it("tells logout the same thing", async () => {
-    writeConfig('[providers.p1]\napi_type = "qwen"\nbase_url = "https://k.example.com"\n\n[providers.p1.image]\ndefault = "m"\nmodels = ["m"]\n');
+    writeConfig(
+      '[providers.p1]\napi_type = "qwen"\nbase_url = "https://k.example.com"\n\n[providers.p1.image]\ndefault = "m"\nmodels = ["m"]\n',
+    );
 
     const result = await run(["logout"]);
 
@@ -997,8 +1091,15 @@ describe("mediagen with no default provider", () => {
 describe("mediagen config add: prototype-safe names", () => {
   it("lists a provider named __proto__ instead of hiding it", async () => {
     const result = await run([
-      "config", "add", "__proto__",
-      "--api-type", "qwen", "--base-url", "https://k.example.com", "--model", "m",
+      "config",
+      "add",
+      "__proto__",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://k.example.com",
+      "--model",
+      "m",
     ]);
     expect(result.code).toBe(0);
 
@@ -1020,8 +1121,15 @@ describe("remedy messages", () => {
 
   it("quotes a provider name that needs it when naming a command to run", async () => {
     const result = await run([
-      "config", "add", 'we"ird',
-      "--api-type", "qwen", "--base-url", "https://k.example.com", "--model", "m",
+      "config",
+      "add",
+      'we"ird',
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://k.example.com",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(0);
@@ -1035,8 +1143,15 @@ describe("remedy messages", () => {
     process.env.MEDIAGEN_CLI_CONFIG_DIR = blockedDir;
 
     const result = await run([
-      "config", "add", "p1",
-      "--api-type", "qwen", "--base-url", "https://k.example.com", "--model", "m",
+      "config",
+      "add",
+      "p1",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://k.example.com",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(1);
@@ -1053,7 +1168,9 @@ describe("mediagen login: provider must be usable", () => {
   it("refuses to store a key for an entry that cannot resolve", async () => {
     // A hand-edited entry with no api_type: storing a key would look like success
     // and then every generate would fail.
-    writeConfig('[providers.legacy]\nbase_url = "https://x"\n\n[providers.legacy.image]\ndefault = "m"\nmodels = ["m"]\n');
+    writeConfig(
+      '[providers.legacy]\nbase_url = "https://x"\n\n[providers.legacy.image]\ndefault = "m"\nmodels = ["m"]\n',
+    );
 
     const result = await run(["login", "--provider", "legacy", "--api-key", API_KEY]);
 
@@ -1228,8 +1345,10 @@ describe("mediagen login", () => {
   it("rejects --base-url: endpoints are configured in config.toml", async () => {
     const result = await run([
       "login",
-      "--provider", "dashscope",
-      "--base-url", "https://x.example.com",
+      "--provider",
+      "dashscope",
+      "--base-url",
+      "https://x.example.com",
     ]);
 
     expect(result.code).toBe(2);
@@ -1286,23 +1405,40 @@ describe("mediagen image generate", () => {
 
   it("passes every qwen flag through to the request body", async () => {
     const { calls, downloads } = stubFetch(() =>
-      apiResponse([{ url: "https://cdn.example.com/a.png" }, { url: "https://cdn.example.com/b.png" }]),
+      apiResponse([
+        { url: "https://cdn.example.com/a.png" },
+        { url: "https://cdn.example.com/b.png" },
+      ]),
     );
 
     const result = await run([
-      "image", "generate", "a red fox",
-      "--provider", "dashscope",
-      "--api-key", API_KEY,
-      "--model", "qwen-image-3.0",
-      "--size", "1024x1024",
-      "--n", "2",
-      "--seed", "42",
-      "--watermark", "false",
-      "--negative-prompt", "blurry",
-      "--prompt-extend", "true",
-      "--prompt-extend-mode", "direct",
-      "--enable-thinking", "false",
-      "--out-dir", outDir,
+      "image",
+      "generate",
+      "a red fox",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+      "--model",
+      "qwen-image-3.0",
+      "--size",
+      "1024x1024",
+      "--n",
+      "2",
+      "--seed",
+      "42",
+      "--watermark",
+      "false",
+      "--negative-prompt",
+      "blurry",
+      "--prompt-extend",
+      "true",
+      "--prompt-extend-mode",
+      "direct",
+      "--enable-thinking",
+      "false",
+      "--out-dir",
+      outDir,
     ]);
 
     expect(result.code).toBe(0);
@@ -1322,10 +1458,7 @@ describe("mediagen image generate", () => {
       enable_thinking: false,
     });
     expect(calls[0].body.image).toBeUndefined();
-    expect(downloads).toEqual([
-      "https://cdn.example.com/a.png",
-      "https://cdn.example.com/b.png",
-    ]);
+    expect(downloads).toEqual(["https://cdn.example.com/a.png", "https://cdn.example.com/b.png"]);
 
     const files = fs.readdirSync(outDir);
     expect(files).toHaveLength(2);
@@ -1342,17 +1475,29 @@ describe("mediagen image generate", () => {
     );
 
     const result = await run([
-      "image", "generate", "a logo",
-      "--provider", "volcengine",
-      "--api-key", API_KEY,
-      "--size", "2K",
-      "--n", "3",
-      "--seed", "7",
-      "--watermark", "true",
-      "--output-format", "png",
-      "--optimize-prompt", "fast",
-      "--background", "transparent",
-      "--out-dir", outDir,
+      "image",
+      "generate",
+      "a logo",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      API_KEY,
+      "--size",
+      "2K",
+      "--n",
+      "3",
+      "--seed",
+      "7",
+      "--watermark",
+      "true",
+      "--output-format",
+      "png",
+      "--optimize-prompt",
+      "fast",
+      "--background",
+      "transparent",
+      "--out-dir",
+      outDir,
     ]);
 
     expect(result.code).toBe(0);
@@ -1378,11 +1523,17 @@ describe("mediagen image generate", () => {
     const { calls } = stubFetch(() => apiResponse([{ url: "https://cdn.example.com/a.png" }]));
 
     const result = await run([
-      "image", "generate", "x",
-      "--provider", "dashscope",
-      "--api-key", API_KEY,
-      "--base-url", "https://proxy.example.com/",
-      "--out-dir", outDir,
+      "image",
+      "generate",
+      "x",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+      "--base-url",
+      "https://proxy.example.com/",
+      "--out-dir",
+      outDir,
     ]);
 
     expect(result.code).toBe(0);
@@ -1393,10 +1544,15 @@ describe("mediagen image generate", () => {
     stubFetch(() => apiResponse([{ url: "https://cdn.example.com/a.png" }]));
 
     const result = await run([
-      "image", "generate", "x",
-      "--provider", "dashscope",
-      "--api-key", API_KEY,
-      "--out-dir", outDir,
+      "image",
+      "generate",
+      "x",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+      "--out-dir",
+      outDir,
       "--json",
     ]);
 
@@ -1411,7 +1567,11 @@ describe("mediagen image generate", () => {
 
   it("keeps a partial success at exit code 0 and warns on stderr", async () => {
     stubFetch(
-      () => apiResponse([{ url: "https://cdn.example.com/a.png" }, { url: "https://cdn.example.com/b.png" }]),
+      () =>
+        apiResponse([
+          { url: "https://cdn.example.com/a.png" },
+          { url: "https://cdn.example.com/b.png" },
+        ]),
       (url) =>
         url.endsWith("b.png")
           ? new Response("gone", { status: 404 })
@@ -1419,11 +1579,17 @@ describe("mediagen image generate", () => {
     );
 
     const result = await run([
-      "image", "generate", "x",
-      "--provider", "dashscope",
-      "--api-key", API_KEY,
-      "--n", "2",
-      "--out-dir", outDir,
+      "image",
+      "generate",
+      "x",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+      "--n",
+      "2",
+      "--out-dir",
+      outDir,
     ]);
 
     expect(result.code).toBe(0);
@@ -1434,11 +1600,17 @@ describe("mediagen image generate", () => {
 
   it("exits 2 when --layer-decomposition is used with a qwen provider", async () => {
     const result = await run([
-      "image", "generate", "x",
-      "--provider", "dashscope",
-      "--api-key", API_KEY,
-      "--layer-decomposition", "true",
-      "--out-dir", outDir,
+      "image",
+      "generate",
+      "x",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+      "--layer-decomposition",
+      "true",
+      "--out-dir",
+      outDir,
     ]);
 
     expect(result.code).toBe(2);
@@ -1449,10 +1621,15 @@ describe("mediagen image generate", () => {
 
   it("exits 2 when --layer-decomposition is rejected by a qwen provider in JSON mode", async () => {
     const result = await run([
-      "image", "generate", "x",
-      "--provider", "dashscope",
-      "--api-key", API_KEY,
-      "--layer-decomposition", "true",
+      "image",
+      "generate",
+      "x",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+      "--layer-decomposition",
+      "true",
       "--json",
     ]);
 
@@ -1463,7 +1640,15 @@ describe("mediagen image generate", () => {
   });
 
   it("exits 1 with a login hint when no API key can be resolved", async () => {
-    const result = await run(["image", "generate", "x", "--provider", "dashscope", "--out-dir", outDir]);
+    const result = await run([
+      "image",
+      "generate",
+      "x",
+      "--provider",
+      "dashscope",
+      "--out-dir",
+      outDir,
+    ]);
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("mediagen login");
@@ -1473,10 +1658,15 @@ describe("mediagen image generate", () => {
 
   it("exits 2 for an invalid --size", async () => {
     const result = await run([
-      "image", "generate", "x",
-      "--provider", "dashscope",
-      "--api-key", API_KEY,
-      "--size", "banana",
+      "image",
+      "generate",
+      "x",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+      "--size",
+      "banana",
     ]);
 
     expect(result.code).toBe(2);
@@ -1485,10 +1675,15 @@ describe("mediagen image generate", () => {
 
   it("exits 2 for a non-integer --n", async () => {
     const result = await run([
-      "image", "generate", "x",
-      "--provider", "dashscope",
-      "--api-key", API_KEY,
-      "--n", "many",
+      "image",
+      "generate",
+      "x",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+      "--n",
+      "many",
     ]);
 
     expect(result.code).toBe(2);
@@ -1499,10 +1694,15 @@ describe("mediagen image generate", () => {
     "exits 2 for the --n %s without sending a request",
     async (value) => {
       const result = await run([
-        "image", "generate", "x",
-        "--provider", "dashscope",
-        "--api-key", API_KEY,
-        "--n", value,
+        "image",
+        "generate",
+        "x",
+        "--provider",
+        "dashscope",
+        "--api-key",
+        API_KEY,
+        "--n",
+        value,
       ]);
 
       expect(result.code).toBe(2);
@@ -1512,10 +1712,15 @@ describe("mediagen image generate", () => {
 
   it("names the 1-6 limit for an --n above it", async () => {
     const result = await run([
-      "image", "generate", "x",
-      "--provider", "volcengine",
-      "--api-key", API_KEY,
-      "--n", "500",
+      "image",
+      "generate",
+      "x",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      API_KEY,
+      "--n",
+      "500",
     ]);
 
     expect(result.code).toBe(2);
@@ -1525,10 +1730,15 @@ describe("mediagen image generate", () => {
 
   it("exits 2 for an exponent-form --seed", async () => {
     const result = await run([
-      "image", "generate", "x",
-      "--provider", "dashscope",
-      "--api-key", API_KEY,
-      "--seed", "1e2",
+      "image",
+      "generate",
+      "x",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+      "--seed",
+      "1e2",
     ]);
 
     expect(result.code).toBe(2);
@@ -1537,10 +1747,15 @@ describe("mediagen image generate", () => {
 
   it("exits 2 for a boolean flag without true/false", async () => {
     const result = await run([
-      "image", "generate", "x",
-      "--provider", "dashscope",
-      "--api-key", API_KEY,
-      "--watermark", "maybe",
+      "image",
+      "generate",
+      "x",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+      "--watermark",
+      "maybe",
     ]);
 
     expect(result.code).toBe(2);
@@ -1567,7 +1782,15 @@ describe("mediagen image generate", () => {
   });
 
   it("exits 1 for an unknown provider, naming config.toml", async () => {
-    const result = await run(["image", "generate", "x", "--provider", "nope", "--api-key", API_KEY]);
+    const result = await run([
+      "image",
+      "generate",
+      "x",
+      "--provider",
+      "nope",
+      "--api-key",
+      API_KEY,
+    ]);
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("unknown provider");
@@ -1577,7 +1800,15 @@ describe("mediagen image generate", () => {
 
 describe("mediagen image edit", () => {
   it("exits 2 with a message about --image when no image is given", async () => {
-    const result = await run(["image", "edit", "x", "--provider", "dashscope", "--api-key", API_KEY]);
+    const result = await run([
+      "image",
+      "edit",
+      "x",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+    ]);
 
     expect(result.code).toBe(2);
     expect(result.stderr).toContain("--image");
@@ -1588,11 +1819,17 @@ describe("mediagen image edit", () => {
     const { calls } = stubFetch(() => apiResponse([{ url: "https://cdn.example.com/a.png" }]));
 
     const result = await run([
-      "image", "edit", "make the sky orange",
-      "--provider", "dashscope",
-      "--api-key", API_KEY,
-      "--image", file,
-      "--out-dir", outDir,
+      "image",
+      "edit",
+      "make the sky orange",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+      "--image",
+      file,
+      "--out-dir",
+      outDir,
     ]);
 
     expect(result.code).toBe(0);
@@ -1607,12 +1844,19 @@ describe("mediagen image edit", () => {
     const { calls } = stubFetch(() => apiResponse([{ url: "https://cdn.example.com/a.png" }]));
 
     const result = await run([
-      "image", "edit", "combine them",
-      "--provider", "dashscope",
-      "--api-key", API_KEY,
-      "--image", first,
-      "--image", second,
-      "--out-dir", outDir,
+      "image",
+      "edit",
+      "combine them",
+      "--provider",
+      "dashscope",
+      "--api-key",
+      API_KEY,
+      "--image",
+      first,
+      "--image",
+      second,
+      "--out-dir",
+      outDir,
     ]);
 
     expect(result.code).toBe(0);
@@ -1623,12 +1867,19 @@ describe("mediagen image edit", () => {
     const { calls } = stubFetch(() => apiResponse([{ url: "https://cdn.example.com/a.png" }]));
 
     const result = await run([
-      "image", "edit", "brighten it",
-      "--provider", "volcengine",
-      "--api-key", API_KEY,
-      "--image", "https://example.com/input.jpg",
-      "--layer-decomposition", "true",
-      "--out-dir", outDir,
+      "image",
+      "edit",
+      "brighten it",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      API_KEY,
+      "--image",
+      "https://example.com/input.jpg",
+      "--layer-decomposition",
+      "true",
+      "--out-dir",
+      outDir,
     ]);
 
     expect(result.code).toBe(0);
@@ -1651,10 +1902,15 @@ models = ["doubao-seedance-1-0-pro"]
 
   it("writes a provider table plus one image task table", async () => {
     const result = await run([
-      "config", "add", "my-proxy",
-      "--api-type", "qwen",
-      "--base-url", "https://proxy.example.com",
-      "--model", "qwen-image-3.0",
+      "config",
+      "add",
+      "my-proxy",
+      "--api-type",
+      "qwen",
+      "--base-url",
+      "https://proxy.example.com",
+      "--model",
+      "qwen-image-3.0",
     ]);
 
     expect(result.code).toBe(0);
@@ -1670,11 +1926,17 @@ models = ["doubao-seedance-1-0-pro"]
 
   it("writes a video task table when --task video is given", async () => {
     const result = await run([
-      "config", "add", "vid",
-      "--api-type", "ark",
-      "--base-url", "https://ark.cn-beijing.volces.com",
-      "--task", "video",
-      "--model", "doubao-seedance-1-0-pro",
+      "config",
+      "add",
+      "vid",
+      "--api-type",
+      "ark",
+      "--base-url",
+      "https://ark.cn-beijing.volces.com",
+      "--task",
+      "video",
+      "--model",
+      "doubao-seedance-1-0-pro",
     ]);
 
     expect(result.code).toBe(0);
@@ -1689,11 +1951,17 @@ models = ["doubao-seedance-1-0-pro"]
     const before = readConfig();
 
     const result = await run([
-      "config", "add", "bad",
-      "--api-type", "ark",
-      "--base-url", "https://ark.cn-beijing.volces.com",
-      "--task", "audio",
-      "--model", "m",
+      "config",
+      "add",
+      "bad",
+      "--api-type",
+      "ark",
+      "--base-url",
+      "https://ark.cn-beijing.volces.com",
+      "--task",
+      "audio",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(2);
@@ -1769,16 +2037,24 @@ models = ["m"]
     expect(result.code).toBe(0);
     // The doubled path is exactly what resolution refuses; showing it would mislead.
     expect(result.stdout).not.toContain("/api/v3/api/v3");
-    expect(result.stdout).toContain("endpoint: (base_url carries a path; declare path = ... or use the origin)");
+    expect(result.stdout).toContain(
+      "endpoint: (base_url carries a path; declare path = ... or use the origin)",
+    );
   });
 
   it("does not warn about a missing adapter for a task the dialect implements", async () => {
     const result = await run([
-      "config", "add", "vid",
-      "--api-type", "ark",
-      "--base-url", "https://ark.cn-beijing.volces.com",
-      "--task", "video",
-      "--model", "doubao-seedance-1-0-pro",
+      "config",
+      "add",
+      "vid",
+      "--api-type",
+      "ark",
+      "--base-url",
+      "https://ark.cn-beijing.volces.com",
+      "--task",
+      "video",
+      "--model",
+      "doubao-seedance-1-0-pro",
     ]);
 
     expect(result.code).toBe(0);
@@ -1789,11 +2065,17 @@ models = ["m"]
     // adapterPath() misses for dashscope video, so the note branch is still live
     // even now that the other two dialects have video adapters.
     const result = await run([
-      "config", "add", "ds-vid",
-      "--api-type", "dashscope",
-      "--base-url", "https://dashscope.aliyuncs.com",
-      "--task", "video",
-      "--model", "wan2.5-t2v-preview",
+      "config",
+      "add",
+      "ds-vid",
+      "--api-type",
+      "dashscope",
+      "--base-url",
+      "https://dashscope.aliyuncs.com",
+      "--task",
+      "video",
+      "--model",
+      "wan2.5-t2v-preview",
     ]);
 
     expect(result.code).toBe(0);
@@ -1830,10 +2112,15 @@ models = ["m"]
     const before = readConfig();
 
     const result = await run([
-      "config", "add", "trap",
-      "--api-type", "ark",
-      "--base-url", "https://ark.cn-beijing.volces.com/api/v3",
-      "--model", "m",
+      "config",
+      "add",
+      "trap",
+      "--api-type",
+      "ark",
+      "--base-url",
+      "https://ark.cn-beijing.volces.com/api/v3",
+      "--model",
+      "m",
     ]);
 
     expect(result.code).toBe(2);
@@ -1888,7 +2175,9 @@ function stubVideoFetch(responses: Response[]): { calls: { url: string; method: 
       const next = queue.shift();
       if (next === undefined) {
         return new Response(
-          JSON.stringify({ error: { code: "TestScriptExhausted", message: "no scripted response left" } }),
+          JSON.stringify({
+            error: { code: "TestScriptExhausted", message: "no scripted response left" },
+          }),
           { status: 400, headers: { "content-type": "application/json" } },
         );
       }
@@ -1907,18 +2196,33 @@ describe("video generate", () => {
   it("creates the task, downloads the video and prints its path on stdout", async () => {
     const stub = stubVideoFetch([
       jsonResponse({ id: "cgt-1" }),
-      jsonResponse({ status: "succeeded", content: { video_url: "https://cdn.example.com/v.mp4" } }),
+      jsonResponse({
+        status: "succeeded",
+        content: { video_url: "https://cdn.example.com/v.mp4" },
+      }),
       mp4Response(),
     ]);
 
     const result = await run([
-      "video", "generate", "a fox in snow",
-      "--provider", "volcengine", "--api-key", VIDEO_KEY, "--out-dir", outDir,
+      "video",
+      "generate",
+      "a fox in snow",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      VIDEO_KEY,
+      "--out-dir",
+      outDir,
     ]);
 
     expect(result.code).toBe(0);
     // Exact: a note leaking onto stdout, or a second line of any kind, must fail here.
-    expect(result.stdout.trim()).toMatch(/^\/.*volcengine-doubao-seedance-1-0-pro-250528-.*-0\.mp4$/);
+    // Built from `path.sep` rather than a hard-coded `/`: a Windows path is absolute too.
+    expect(result.stdout.trim()).toMatch(
+      new RegExp(
+        `^${path.sep === "\\" ? "[A-Za-z]:\\\\" : "/"}.*volcengine-doubao-seedance-1-0-pro-250528-.*-0\\.mp4$`,
+      ),
+    );
     expect(result.stdout).not.toContain("note:");
     expect(result.stderr).toContain("cgt-1");
     expect(stub.calls[0]).toEqual({ url: VIDEO_CREATE_URL, method: "POST" });
@@ -1928,13 +2232,24 @@ describe("video generate", () => {
     stubVideoFetch([jsonResponse({ id: "cgt-1" })]);
 
     const result = await run([
-      "video", "generate", "a fox in snow", "--provider", "volcengine",
-      "--api-key", VIDEO_KEY, "--no-wait", "--json",
+      "video",
+      "generate",
+      "a fox in snow",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      VIDEO_KEY,
+      "--no-wait",
+      "--json",
     ]);
 
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
-      ok: true, task_id: "cgt-1", status: "pending", files: [], errors: [],
+      ok: true,
+      task_id: "cgt-1",
+      status: "pending",
+      files: [],
+      errors: [],
     });
     expect(result.stderr).toContain("mediagen video status cgt-1");
   });
@@ -1943,8 +2258,14 @@ describe("video generate", () => {
     stubVideoFetch([jsonResponse({ id: "cgt-1" })]);
 
     const result = await run([
-      "video", "generate", "a fox in snow", "--provider", "volcengine",
-      "--api-key", VIDEO_KEY, "--no-wait",
+      "video",
+      "generate",
+      "a fox in snow",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      VIDEO_KEY,
+      "--no-wait",
     ]);
 
     expect(result.code).toBe(0);
@@ -1962,8 +2283,17 @@ describe("video generate", () => {
 
   it("rejects a second --image instead of silently dropping it", async () => {
     const result = await run([
-      "video", "generate", "p", "--provider", "volcengine", "--api-key", VIDEO_KEY,
-      "--image", writeImage("a.png"), "--image", writeImage("b.png"),
+      "video",
+      "generate",
+      "p",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      VIDEO_KEY,
+      "--image",
+      writeImage("a.png"),
+      "--image",
+      writeImage("b.png"),
     ]);
 
     expect(result.code).toBe(2);
@@ -1980,8 +2310,15 @@ describe("video generate", () => {
     const target = path.join(blocker, "out");
 
     const result = await run([
-      "video", "generate", "p", "--provider", "volcengine",
-      "--api-key", VIDEO_KEY, "--out-dir", target,
+      "video",
+      "generate",
+      "p",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      VIDEO_KEY,
+      "--out-dir",
+      target,
     ]);
 
     // Same class as the image path's: a UsageError, so exit 2, and nothing was spent.
@@ -1991,7 +2328,15 @@ describe("video generate", () => {
   });
 
   it("rejects an empty prompt before any request", async () => {
-    const result = await run(["video", "generate", "   ", "--provider", "volcengine", "--api-key", VIDEO_KEY]);
+    const result = await run([
+      "video",
+      "generate",
+      "   ",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      VIDEO_KEY,
+    ]);
 
     expect(result.code).toBe(2);
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
@@ -2027,13 +2372,23 @@ describe("video status", () => {
     const stub = stubVideoFetch([jsonResponse({ status: "running" })]);
 
     const result = await run([
-      "video", "status", "cgt-1", "--provider", "volcengine",
-      "--api-key", VIDEO_KEY, "--json",
+      "video",
+      "status",
+      "cgt-1",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      VIDEO_KEY,
+      "--json",
     ]);
 
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
-      ok: true, task_id: "cgt-1", status: "running", files: [], errors: [],
+      ok: true,
+      task_id: "cgt-1",
+      status: "running",
+      files: [],
+      errors: [],
     });
     expect(stub.calls).toHaveLength(1);
     expect(stub.calls[0].method).toBe("GET");
@@ -2042,13 +2397,24 @@ describe("video status", () => {
 
   it("downloads the clip when the task has finished", async () => {
     stubVideoFetch([
-      jsonResponse({ status: "succeeded", model: "doubao-seedance-1-0-pro-250528", content: { video_url: "https://cdn.example.com/v.mp4" } }),
+      jsonResponse({
+        status: "succeeded",
+        model: "doubao-seedance-1-0-pro-250528",
+        content: { video_url: "https://cdn.example.com/v.mp4" },
+      }),
       mp4Response(),
     ]);
 
     const result = await run([
-      "video", "status", "cgt-1", "--provider", "volcengine",
-      "--api-key", VIDEO_KEY, "--out-dir", outDir,
+      "video",
+      "status",
+      "cgt-1",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      VIDEO_KEY,
+      "--out-dir",
+      outDir,
     ]);
 
     expect(result.code).toBe(0);
@@ -2057,13 +2423,24 @@ describe("video status", () => {
 
   it("names the model the server reported, not the one the config defaults to", async () => {
     stubVideoFetch([
-      jsonResponse({ status: "succeeded", model: "doubao-seedance-2-5-260628", content: { video_url: "https://cdn.example.com/v.mp4" } }),
+      jsonResponse({
+        status: "succeeded",
+        model: "doubao-seedance-2-5-260628",
+        content: { video_url: "https://cdn.example.com/v.mp4" },
+      }),
       mp4Response(),
     ]);
 
     const result = await run([
-      "video", "status", "cgt-1", "--provider", "volcengine",
-      "--api-key", VIDEO_KEY, "--out-dir", outDir,
+      "video",
+      "status",
+      "cgt-1",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      VIDEO_KEY,
+      "--out-dir",
+      outDir,
     ]);
 
     expect(result.stdout).toContain("doubao-seedance-2-5-260628");
@@ -2071,11 +2448,20 @@ describe("video status", () => {
 
   it("exits 1 and keeps the vendor's message when the task failed", async () => {
     stubVideoFetch([
-      jsonResponse({ status: "failed", error: { code: "OutputVideoSensitiveContentDetected", message: "blocked by policy" } }),
+      jsonResponse({
+        status: "failed",
+        error: { code: "OutputVideoSensitiveContentDetected", message: "blocked by policy" },
+      }),
     ]);
 
     const result = await run([
-      "video", "status", "cgt-1", "--provider", "volcengine", "--api-key", VIDEO_KEY,
+      "video",
+      "status",
+      "cgt-1",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      VIDEO_KEY,
     ]);
 
     expect(result.code).toBe(1);
@@ -2084,7 +2470,15 @@ describe("video status", () => {
   });
 
   it("rejects an empty task id without a request", async () => {
-    const result = await run(["video", "status", "", "--provider", "volcengine", "--api-key", VIDEO_KEY]);
+    const result = await run([
+      "video",
+      "status",
+      "",
+      "--provider",
+      "volcengine",
+      "--api-key",
+      VIDEO_KEY,
+    ]);
 
     expect(result.code).toBe(2);
     expect(result.stderr).toContain("task id is required");
@@ -2105,11 +2499,17 @@ describe("video status", () => {
 describe("the minimax dialect in config and on the video command", () => {
   it("stores a minimax video table and shows its endpoint", async () => {
     const added = await run([
-      "config", "add", "mm",
-      "--api-type", "minimax",
-      "--base-url", "https://api.minimax.io",
-      "--task", "video",
-      "--model", "MiniMax-H3",
+      "config",
+      "add",
+      "mm",
+      "--api-type",
+      "minimax",
+      "--base-url",
+      "https://api.minimax.io",
+      "--task",
+      "video",
+      "--model",
+      "MiniMax-H3",
     ]);
 
     expect(added.code).toBe(0);
@@ -2141,7 +2541,15 @@ models = ["MiniMax-H3"]
 `);
     stubVideoFetch([new Response("", { status: 404 })]);
 
-    const result = await run(["video", "status", "cgt-ark-task", "--provider", "mm", "--api-key", "sk-mm-1"]);
+    const result = await run([
+      "video",
+      "status",
+      "cgt-ark-task",
+      "--provider",
+      "mm",
+      "--api-key",
+      "sk-mm-1",
+    ]);
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("--provider");
