@@ -126,10 +126,15 @@ subject.
 gave: no shell, no `rm`, no assumption about the platform. The script's `abort()` exit code
 `2` disappears; a `tsc` failure keeps `tsc`'s own `1`.
 
-**The shipped `dist/cli.js` becomes `0644`.** Under `npm i -g`, `npx` and `pnpm` the installed
-bin runs regardless (Evidence). Given up: a hand-extracted tarball, or `COPY --from=build
-dist/`, being executable without a `chmod` — this package has no such consumer, and if one
-appears the `chmod` belongs in that consumer's Dockerfile.
+**`tsc` writes `dist/cli.js` `0644`, and that mode does not reach a user.** Corrected after
+review, with the measurement in hand: `pnpm pack` marks the target of `bin` `0755` inside the
+tarball (`tar -tvzf packed.tgz` → `-rwxr-xr-x package/dist/cli.js`) even though the file on
+disk is `0644`. npm's packer does the same, so a hand-extracted tarball is executable too, and
+npm, `npx`, `pnpm add` and `pnpm dlx` all run it (measured on a fixture forced to `0644`).
+
+What is actually given up is `COPY --from=build dist/` — copying the build output instead of
+the tarball — being executable without a `chmod`. This package has no such consumer, and if
+one appears the `chmod` belongs in that consumer's Dockerfile, not in the publisher's build.
 
 ## 8. Watch-mode `dev`
 
@@ -175,7 +180,12 @@ test out of four, which is not coverage. *Chosen — make the fixture platform-s
 `link` variable becomes "the file an install would put in `.bin`":
 
 - POSIX: a symlink to `dist/cli.js`, exactly as today.
-- Windows: a `.cmd` shim (`@node "%~dp0..\..\dist\cli.js" %*`), which is what npm writes there.
+- Windows: a `.cmd` shim, in npm's own form — a `%~dp0`-relative target rather than an
+  absolute path — which is what npm writes there. The relative hop is computed from the
+  fixture's own layout, so it stays correct if that layout changes.
+  What Windows still does **not** cover is the realpath guard: with no symlink in the path,
+  `argv[1]` and `import.meta.url` agree trivially. That regression is POSIX-only, and the
+  spec says so rather than implying parity.
 
 All assertions then run unchanged on both platforms, including the argv/exit-code path, and
 the Windows job stops being decorative. `fs.chmodSync`-dependent assertions are already gone
@@ -269,8 +279,8 @@ Rules for the move:
 1. `pnpm run lint` — clean.
 2. `pnpm typecheck` — clean.
 3. `pnpm test` — **682 tests** (8 fewer than 690), 19 files, all pass.
-4. `pnpm build` — `dist/cli.js` exists, starts with `#!/usr/bin/env node`, mode `0644` (the
-   accepted change, not a defect).
+4. `pnpm build` — `dist/cli.js` exists, starts with `#!/usr/bin/env node`, mode `0644` on
+   disk; `tar -tvzf` on the packed tarball shows it as `0755` there.
 5. `pnpm pack --out /tmp/packed.tgz && tar -tzf /tmp/packed.tgz | grep -c 'dist/.*\.js'` — 19,
    plus `skills/mediagen/SKILL.md`; CI's existing assertion still passes.
 6. Install the tarball for real — the one claim this PR rests on:

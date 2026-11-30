@@ -80,10 +80,11 @@ jobs:
       - name: Install the tarball and run it, as a user would
         if: matrix.os == 'ubuntu-latest' && matrix.node == '24'
         run: |
-          # The artifact ships 0644 with no chmod in the build: this is where that is
-          # proven to be enough. `npm i -g` chmods the linked target; pnpm's `.bin`
-          # entry is a shim that names node. Both are exercised here, because a release
-          # cannot be taken back.
+          # `tsc` writes dist/cli.js 0644 and the build never chmods it. This is where
+          # that is proven to be enough: `pnpm pack` marks a `bin` target 0755 in the
+          # tarball, `npm i -g` chmods the linked target, and pnpm's `.bin` entry is a
+          # shim that names node. Both installers are exercised, because a release cannot
+          # be taken back.
           npm i -g --prefix /tmp/mediagen-npm /tmp/packed.tgz
           /tmp/mediagen-npm/bin/mediagen --version
           /tmp/mediagen-npm/bin/mediagen skills install --dir /tmp/mediagen-npm/skills

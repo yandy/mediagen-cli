@@ -64,8 +64,9 @@ beforeEach(() => {
   bin = path.join(tempDir, "bin", isWindows ? "mediagen.cmd" : "mediagen");
   fs.mkdirSync(path.dirname(bin), { recursive: true });
   if (isWindows) {
-    // What npm writes on Windows: a .cmd shim that names the interpreter and the script.
-    fs.writeFileSync(bin, `@node "${entry}" %*\r\n`);
+    // What npm writes on Windows: a .cmd shim whose target is relative to the shim itself.
+    const hop = path.relative(path.dirname(bin), entry).split(path.sep).join("\\");
+    fs.writeFileSync(bin, `@node "%~dp0${hop}" %*\r\n`);
   } else {
     // What npm writes on POSIX: a symlink to the file `bin.mediagen` names.
     fs.symlinkSync(entry, bin);
@@ -88,10 +89,13 @@ afterEach(() => {
  * Runs the bin the way an installer's launcher does.
  *
  * POSIX: `node <bin>` — argv[1] is still the symlink, so the realpath guard sees exactly
- * what `npm i -g` hands it. Not `./bin` with no interpreter: the artifact ships 0644 and
- * the exec bit is the installer's business (npm chmods the linked target; pnpm's `.bin`
- * entry is a shim that names `node` itself), so asserting it here would be asserting npm.
- * Windows: cmd.exe runs the `.cmd` shim, which names the interpreter.
+ * what `npm i -g` hands it. Not `./bin` with no interpreter: whether the file is executable
+ * is the packer's and the installer's business (`pnpm pack` marks a `bin` target 0755,
+ * npm chmods the linked target, pnpm's `.bin` entry is a shim that names `node`), so
+ * asserting it here would be asserting pnpm.
+ * Windows: cmd.exe runs the `.cmd` shim npm writes, whose target is `%~dp0`-relative. That
+ * covers argv handling and exit codes on Windows; it cannot cover the realpath guard,
+ * which needs a symlink in the path.
  */
 function runBin(args: string[]): SpawnSyncReturns<string> {
   if (isWindows) {
