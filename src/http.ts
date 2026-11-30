@@ -154,11 +154,7 @@ export function parseJsonOrThrow(text: string, status: number): unknown {
   return parseJson(text, status, (value) => value);
 }
 
-function parseJson(
-  text: string,
-  status: number,
-  redact: (text: string) => string,
-): unknown {
+function parseJson(text: string, status: number, redact: (text: string) => string): unknown {
   if (text.trim() === "") {
     throw httpError(`API response with status ${status} has an empty body`, status);
   }
@@ -259,9 +255,7 @@ async function readResponseText(
  * A `Task` variable picks either half of the registry, and this transport is
  * the image round trip: it must not build an image body for a video binding.
  */
-function isImageAdapter(
-  adapter: TaskAdapter | AsyncTaskAdapter,
-): adapter is TaskAdapter {
+function isImageAdapter(adapter: TaskAdapter | AsyncTaskAdapter): adapter is TaskAdapter {
   return "parseResponse" in adapter;
 }
 
@@ -453,8 +447,17 @@ function requestIdOf(response: Response): string | undefined {
  * because they must fail, and stay silent about the key, in exactly one way.
  */
 async function sendVideoRequest(params: VideoRoundTripParams): Promise<VideoRoundTrip> {
-  const { binding, adapter, apiKey, method, url, body, timeoutMessage, notFoundMessage, unresolvedNote } =
-    params;
+  const {
+    binding,
+    adapter,
+    apiKey,
+    method,
+    url,
+    body,
+    timeoutMessage,
+    notFoundMessage,
+    unresolvedNote,
+  } = params;
   const provider = binding.provider;
   const redact = redactorFor(apiKey);
   const timeoutSeconds = REQUEST_TIMEOUT_MS / 1000;
@@ -657,6 +660,9 @@ export async function pollTask(
   });
 
   const redact = redactorFor(apiKey);
-  const outcome = redactedOutcome(redacting(() => adapter.pollOutcome(json), redact), redact);
+  const outcome = redactedOutcome(
+    redacting(() => adapter.pollOutcome(json), redact),
+    redact,
+  );
   return requestId === undefined ? outcome : { ...outcome, requestId };
 }

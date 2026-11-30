@@ -85,8 +85,7 @@ export function buildArkRequest(req: ImageRequest): Record<string, unknown> {
 }
 
 function parseArkFailure(value: Record<string, unknown>): { code: string; message: string } {
-  const code =
-    typeof value.code === "string" && value.code !== "" ? value.code : "UnknownError";
+  const code = typeof value.code === "string" && value.code !== "" ? value.code : "UnknownError";
   const message =
     typeof value.message === "string" && value.message.trim() !== ""
       ? value.message
@@ -141,9 +140,7 @@ export function parseArkResponse(json: unknown, requestId?: string): ParsedRespo
     }
 
     if (typeof entry.url !== "string" || entry.url === "") {
-      throw new ApiError(
-        `ark API response item ${index + 1} has neither a url nor an error`,
-      );
+      throw new ApiError(`ark API response item ${index + 1} has neither a url nor an error`);
     }
 
     const image: ImageResult = { url: entry.url };

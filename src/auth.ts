@@ -59,7 +59,7 @@ export function saveApiKey(providerName: string, apiKey: string): void {
 
 export function removeApiKey(providerName: string): boolean {
   const auth = loadAuth();
-  if (!Object.prototype.hasOwnProperty.call(auth.providers, providerName)) return false;
+  if (!Object.hasOwn(auth.providers, providerName)) return false;
 
   delete auth.providers[providerName];
   writeAuth(auth);

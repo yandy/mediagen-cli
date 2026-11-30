@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, ConfigError, UsageError } from "../src/errors.js";
-import { renderError, renderHuman, renderJson, renderVideoHuman, renderVideoJson } from "../src/output.js";
+import {
+  renderError,
+  renderHuman,
+  renderJson,
+  renderVideoHuman,
+  renderVideoJson,
+} from "../src/output.js";
 import type { ParsedResponse, SavedFile, VideoResult } from "../src/types.js";
 
 const PARTIAL_NOTE = /2 file\(s\) written, 1 failed/;
@@ -230,7 +236,13 @@ function videoResult(overrides: Partial<VideoResult> = {}): VideoResult {
 describe("renderVideoJson", () => {
   it("carries task_id, status and the per-file metadata the task reported", () => {
     const payload = JSON.parse(
-      renderVideoJson(videoResult({ saved: [savedVideo()], requestId: "req-1", usage: { completion_tokens: 108900 } })),
+      renderVideoJson(
+        videoResult({
+          saved: [savedVideo()],
+          requestId: "req-1",
+          usage: { completion_tokens: 108900 },
+        }),
+      ),
     );
 
     expect(payload).toEqual({
@@ -254,13 +266,23 @@ describe("renderVideoJson", () => {
   });
 
   it("stays ok with no files while the task is still running", () => {
-    const payload = JSON.parse(renderVideoJson(videoResult({ status: "running", response: undefined })));
+    const payload = JSON.parse(
+      renderVideoJson(videoResult({ status: "running", response: undefined })),
+    );
 
-    expect(payload).toEqual({ ok: true, task_id: "cgt-1", status: "running", files: [], errors: [] });
+    expect(payload).toEqual({
+      ok: true,
+      task_id: "cgt-1",
+      status: "running",
+      files: [],
+      errors: [],
+    });
   });
 
   it("omits optional fields rather than writing nulls", () => {
-    const payload = JSON.parse(renderVideoJson(videoResult({ saved: [savedVideo({ meta: undefined })] })));
+    const payload = JSON.parse(
+      renderVideoJson(videoResult({ saved: [savedVideo({ meta: undefined })] })),
+    );
 
     expect(payload.files[0]).toEqual({
       path: "/tmp/out/volcengine-doubao-seedance-1-0-pro-250528-20261028-101500-0.mp4",
@@ -287,7 +309,10 @@ describe("renderVideoHuman", () => {
 
 describe("renderError", () => {
   it("publishes the task id of a paid-but-unfinished task in the JSON envelope", () => {
-    const rendered = renderError(new ApiError("task cgt-1 is still running", "TaskNotFinished", "cgt-1"), true);
+    const rendered = renderError(
+      new ApiError("task cgt-1 is still running", "TaskNotFinished", "cgt-1"),
+      true,
+    );
 
     expect(JSON.parse(rendered.stdout)).toEqual({
       error: { message: "task cgt-1 is still running", code: "TaskNotFinished", task_id: "cgt-1" },

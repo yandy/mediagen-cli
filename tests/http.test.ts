@@ -7,7 +7,7 @@ import {
   parseJsonOrThrow,
   pollTask,
 } from "../src/http.js";
-import type { ImageRequest, ParsedResponse, ProviderConfig, Task, TaskBinding } from "../src/types.js";
+import type { ImageRequest, ProviderConfig, Task, TaskBinding } from "../src/types.js";
 
 const API_KEY = "sk-test-secret-key-0123456789";
 const QWEN_URL = "https://dashscope.example.com/compatible-mode/v1/images/generations";
@@ -133,9 +133,9 @@ interface VideoCall {
  * Records every video round trip and replays one response per call. Unlike the
  * image stub there is no download branch, so `GET` is recorded too.
  */
-function stubVideoFetch(
-  ...responses: Array<Response | (() => Promise<Response>)>
-): { calls: VideoCall[] } {
+function stubVideoFetch(...responses: Array<Response | (() => Promise<Response>)>): {
+  calls: VideoCall[];
+} {
   const calls: VideoCall[] = [];
   let next = 0;
 
@@ -143,9 +143,7 @@ function stubVideoFetch(
     "fetch",
     vi.fn((url: string, init?: RequestInit) => {
       const headers: Record<string, string> = {};
-      for (const [name, value] of Object.entries(
-        (init?.headers ?? {}) as Record<string, string>,
-      )) {
+      for (const [name, value] of Object.entries((init?.headers ?? {}) as Record<string, string>)) {
         headers[name.toLowerCase()] = value;
       }
       calls.push({
@@ -299,11 +297,13 @@ describe("callApi: the wire", () => {
     );
 
     await callApi({
-      binding: bindingOf(provider({
-        name: "volcengine",
-        api_type: "ark",
-        base_url: "https://ark.cn-beijing.volces.com",
-      })),
+      binding: bindingOf(
+        provider({
+          name: "volcengine",
+          api_type: "ark",
+          base_url: "https://ark.cn-beijing.volces.com",
+        }),
+      ),
       apiKey: API_KEY,
       request: imageRequest(),
     });
@@ -363,10 +363,7 @@ describe("callApi: the wire", () => {
 
   it("throws an ApiError carrying the vendor code and message on a JSON error response", async () => {
     const fetchMock = stubFetch(() =>
-      jsonResponse(
-        { error: { code: "InvalidParameter", message: "size must be 1024x1024" } },
-        400,
-      ),
+      jsonResponse({ error: { code: "InvalidParameter", message: "size must be 1024x1024" } }, 400),
     );
 
     const error = await rejection(
@@ -382,9 +379,7 @@ describe("callApi: the wire", () => {
 
   it("turns an HTML error body into a truncated ApiError instead of a SyntaxError", async () => {
     const html = `<html>\n<body>502 Bad Gateway${"x".repeat(800)}TAIL_MARKER</body>\n</html>`;
-    stubFetch(
-      () => new Response(html, { status: 502, headers: { "content-type": "text/html" } }),
-    );
+    stubFetch(() => new Response(html, { status: 502, headers: { "content-type": "text/html" } }));
 
     const error = await rejection(
       callApi({ binding: bindingOf(provider()), apiKey: API_KEY, request: imageRequest() }),
@@ -500,11 +495,7 @@ describe("callApi: the wire", () => {
 
   it("never includes the API key in an error message", async () => {
     const failures: Array<() => Response | Promise<Response>> = [
-      () =>
-        jsonResponse(
-          { error: { code: "InvalidParameter", message: "bad request" } },
-          400,
-        ),
+      () => jsonResponse({ error: { code: "InvalidParameter", message: "bad request" } }, 400),
       () => new Response("<html>502 proxy error</html>", { status: 502 }),
       () => new Response("", { status: 200 }),
       () => Promise.reject(new TypeError("connection refused")),
@@ -542,9 +533,7 @@ describe("callApi: the wire", () => {
     const codes = [`InvalidApiKey.${API_KEY}`, API_KEY];
 
     for (const code of codes) {
-      stubFetch(() =>
-        jsonResponse({ error: { code, message: "the key is not valid" } }, 401),
-      );
+      stubFetch(() => jsonResponse({ error: { code, message: "the key is not valid" } }, 401));
 
       const error = await rejection(
         callApi({ binding: bindingOf(provider()), apiKey: API_KEY, request: imageRequest() }),
@@ -735,7 +724,9 @@ describe("callApi: a 404 with an empty body", () => {
   });
 
   it("keeps the vendor message for a qwen 404 that carries a body", async () => {
-    stubFetch(() => jsonResponse({ error: { code: "ModelNotFound", message: "no such model" } }, 404));
+    stubFetch(() =>
+      jsonResponse({ error: { code: "ModelNotFound", message: "no such model" } }, 404),
+    );
 
     const error = await rejection(
       callApi({ binding: bindingOf(provider()), apiKey: API_KEY, request: imageRequest() }),
@@ -818,10 +809,7 @@ describe("createTask: the async video task is created exactly once", () => {
   });
 
   it("lets a task's path override cover both create and poll", async () => {
-    const stub = stubVideoFetch(
-      jsonResponse({ id: "cgt-1" }),
-      jsonResponse({ status: "running" }),
-    );
+    const stub = stubVideoFetch(jsonResponse({ id: "cgt-1" }), jsonResponse({ status: "running" }));
     const binding = arkBinding({ path: "/v1/videos" }, "https://ark.example.com");
 
     await createTask({ binding, apiKey: "sk-x", request: VIDEO_REQUEST });
@@ -867,7 +855,10 @@ describe("createTask: the async video task is created exactly once", () => {
   // these left the process, so each must carry the same warning: read as "nothing
   // happened", the caller submits again and pays for a second task.
   const unresolvedCreates: [string, () => Promise<Response>][] = [
-    ["a network failure after the request was sent", () => Promise.reject(new TypeError("fetch failed"))],
+    [
+      "a network failure after the request was sent",
+      () => Promise.reject(new TypeError("fetch failed")),
+    ],
     ["a 200 with an empty body", async () => new Response("", { status: 200 })],
     ["a 200 that is not JSON", async () => new Response("<html>proxy</html>", { status: 200 })],
     ["a 200 whose body carries no id", async () => jsonResponse({ ok: true })],
@@ -956,9 +947,7 @@ describe("pollTask: one poll, read by the adapter", () => {
 
     expect(outcome).toEqual({ state: "running" });
     expect(stub.calls).toHaveLength(1);
-    expect(stub.calls[0]?.url).toBe(
-      `${ARK_BASE_URL}/api/v3/contents/generations/tasks/abc`,
-    );
+    expect(stub.calls[0]?.url).toBe(`${ARK_BASE_URL}/api/v3/contents/generations/tasks/abc`);
     expect(stub.calls[0]?.method).toBe("GET");
     expect(stub.calls[0]?.headers).toEqual({ authorization: "Bearer sk-x" });
     expect(stub.calls[0]?.body).toBeUndefined();
@@ -1070,7 +1059,8 @@ describe("pollTask: one poll, read by the adapter", () => {
     const outcome = await pollTask({ binding: arkBinding(), apiKey: API_KEY, taskId: "cgt-1" });
 
     expect(outcome.state).toBe("failed");
-    if (outcome.state !== "failed") throw new Error(`expected a failed outcome, got ${outcome.state}`);
+    if (outcome.state !== "failed")
+      throw new Error(`expected a failed outcome, got ${outcome.state}`);
     expect(outcome.failure.message).not.toContain(API_KEY);
     expect(outcome.failure.message).toContain("[redacted]");
     expect(outcome.failure.code ?? "").not.toContain(API_KEY);

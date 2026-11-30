@@ -33,16 +33,6 @@ function qwen(overrides: Partial<ProviderConfig> = {}): ProviderConfig {
   };
 }
 
-function ark(overrides: Partial<ProviderConfig> = {}): ProviderConfig {
-  return {
-    name: "volcengine",
-    api_type: "ark",
-    base_url: "https://ark.cn-beijing.volces.com",
-    api_key_env: "ARK_API_KEY",
-    ...overrides,
-  };
-}
-
 function withoutApiKeyEnv(provider: ProviderConfig): ProviderConfig {
   const { api_key_env: _ignored, ...rest } = provider;
   return rest;
@@ -112,9 +102,7 @@ describe("authPath", () => {
     const home = path.join(tempDir, "home");
     process.env.HOME = home;
 
-    expect(authPath()).toBe(
-      path.join(home, ".local", "state", "mediagen", "auth.json"),
-    );
+    expect(authPath()).toBe(path.join(home, ".local", "state", "mediagen", "auth.json"));
   });
 });
 

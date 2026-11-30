@@ -20,7 +20,7 @@ export interface ProviderConfig {
 export interface ImageRequest {
   model: string;
   prompt: string;
-  images: string[];      // URLs or data URLs
+  images: string[]; // URLs or data URLs
   size?: string;
   n: number;
   seed?: number;

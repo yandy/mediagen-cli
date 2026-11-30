@@ -31,10 +31,6 @@ function writeConfig(toml: string): void {
   fs.writeFileSync(path.join(tempDir, "config.toml"), toml);
 }
 
-function emptyConfig(): TaskConfig {
-  return { default_provider: "dashscope", output_dir: process.cwd(), providers: {} };
-}
-
 function thrownBy(action: () => unknown): Error {
   try {
     action();
@@ -419,7 +415,7 @@ path = ${JSON.stringify(bad)}
 `);
 
       expect(() => loadConfig()).toThrow(
-        "path under [providers.p.image] must start with \"/\" and carry no query or fragment",
+        'path under [providers.p.image] must start with "/" and carry no query or fragment',
       );
     }
   });
@@ -536,9 +532,7 @@ describe("resolveSelection", () => {
   it("rejects a model the task does not declare", () => {
     expect(() =>
       resolveSelection({ provider: "volcengine", task: "image", model: "nope" }, taskConfig()),
-    ).toThrow(
-      /unknown model "nope".*add it to models .*\[providers\.volcengine\.image\]/,
-    );
+    ).toThrow(/unknown model "nope".*add it to models .*\[providers\.volcengine\.image\]/);
   });
 
   it("rejects a video model on the image task", () => {
@@ -565,8 +559,9 @@ api_type = "dashscope"
 default = "v"
 models = ["v"]
 `);
-    expect(() => resolveSelection({ provider: "gw", task: "video" }, loadConfig()))
-      .toThrow('the "dashscope" dialect has no "video" adapter; implemented tasks: image');
+    expect(() => resolveSelection({ provider: "gw", task: "video" }, loadConfig())).toThrow(
+      'the "dashscope" dialect has no "video" adapter; implemented tasks: image',
+    );
   });
 
   it("rejects an empty models list", () => {
@@ -580,7 +575,7 @@ models = []
 `);
 
     expect(() => resolveSelection({ provider: "p", task: "image" }, config)).toThrow(
-      'models must not be empty under [providers.p.image]',
+      "models must not be empty under [providers.p.image]",
     );
   });
 
@@ -663,7 +658,9 @@ default = "m"
 models = ["m"]
 `);
 
-    const error = thrownBy(() => resolveSelection({ provider: "volcengine", task: "image" }, config));
+    const error = thrownBy(() =>
+      resolveSelection({ provider: "volcengine", task: "image" }, config),
+    );
 
     expect(error.message).toContain("Set base_url to the origin");
     expect(error.message).toContain('declare path = "/images/generations"');
@@ -991,7 +988,8 @@ base_url = "https://gw.example.com"
 models = ["m"]
 `);
     const config = loadConfig();
-    expect(thrownBy(() => resolveSelection({ provider: "gw", task: "image" }, config)).message)
-      .toContain("[providers.gw.image]");
+    expect(
+      thrownBy(() => resolveSelection({ provider: "gw", task: "image" }, config)).message,
+    ).toContain("[providers.gw.image]");
   });
 });

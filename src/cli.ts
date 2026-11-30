@@ -12,7 +12,6 @@ import {
   removeApiKey,
   resolveApiKey,
   saveApiKey,
-  type ApiKeySource,
   type StoredKeySource,
 } from "./auth.js";
 import {
@@ -223,7 +222,7 @@ different keys. Stored keys are only ever printed masked.`;
 function imageHelpText(command: "generate" | "edit"): string {
   const intro =
     command === "edit"
-      ? "Edit images: identical to \"mediagen image generate\" except that at least one --image is required."
+      ? 'Edit images: identical to "mediagen image generate" except that at least one --image is required.'
       : "Generate an image from a prompt. Add --image to switch to image-to-image editing.";
 
   const examples =
@@ -322,7 +321,8 @@ const IMAGE_OPTION_HELP = {
   outDir: "where to write files (default: config output_dir, else cwd)",
   json: "print one JSON object instead of file paths",
   apiKey: "one-off API key; overrides env and auth.json",
-  baseUrl: "one-off provider origin, e.g. https://ark.cn-beijing.volces.com (a proxy prefix is allowed)",
+  baseUrl:
+    "one-off provider origin, e.g. https://ark.cn-beijing.volces.com (a proxy prefix is allowed)",
 } as const;
 
 /** Adds the flags shared by `image generate` and `image edit`. */
@@ -357,7 +357,8 @@ const VIDEO_OPTION_HELP = {
   provider: "provider name declared in config.toml (default: config default_provider)",
   model: "model id, must be listed in the task's models (default: the task's default)",
   image: "first frame, one per request; local files are sent as data URLs",
-  resolution: "a resolution tier the dialect accepts, case-insensitive (e.g. 480p, 720p; which tiers a model supports is the vendor's call)",
+  resolution:
+    "a resolution tier the dialect accepts, case-insensitive (e.g. 480p, 720p; which tiers a model supports is the vendor's call)",
   ratio: `one of ${RATIOS.join(", ")}`,
   duration: "seconds, a positive integer (the range is the model's)",
   seed: "non-negative integer",
@@ -563,11 +564,18 @@ export function createProgram(options: ProgramOptions = {}): Command {
       runConfigAdd(name, flags);
     });
 
-  const skills = program.command("skills").description("Install the agent skill this package ships");
+  const skills = program
+    .command("skills")
+    .description("Install the agent skill this package ships");
   skills
     .command("install")
-    .description("Copy the skill into a directory an agent reads skills from, replacing an older copy")
-    .option("--dir <path>", "the skills directory, e.g. ~/.claude/skills (the skill lands in <path>/mediagen)")
+    .description(
+      "Copy the skill into a directory an agent reads skills from, replacing an older copy",
+    )
+    .option(
+      "--dir <path>",
+      "the skills directory, e.g. ~/.claude/skills (the skill lands in <path>/mediagen)",
+    )
     .option("--json", "print a JSON result")
     .action(async (flags: { dir?: string; json?: boolean }) => {
       runSkillInstall(flags);
@@ -795,7 +803,11 @@ function toGenerateOptions(flags: ImageFlags, edit: boolean): GenerateOptions {
     watermark: parseBool(flags.watermark, "--watermark"),
     negativePrompt: flags.negativePrompt,
     promptExtend: parseBool(flags.promptExtend, "--prompt-extend"),
-    promptExtendMode: parseChoice(flags.promptExtendMode, ["direct", "agent"], "--prompt-extend-mode"),
+    promptExtendMode: parseChoice(
+      flags.promptExtendMode,
+      ["direct", "agent"],
+      "--prompt-extend-mode",
+    ),
     enableThinking: parseBool(flags.enableThinking, "--enable-thinking"),
     outputFormat: parseChoice(flags.outputFormat, ["png", "jpeg"], "--output-format"),
     optimizePrompt: parseChoice(flags.optimizePrompt, ["standard", "fast"], "--optimize-prompt"),
@@ -1165,10 +1177,7 @@ function runConfigShow(flags: { json?: boolean }): void {
   // loadConfig() above already validated the file, so this parse cannot fail.
   const declared: TomlTable = exists ? parseToml(fs.readFileSync(file, "utf8")) : {};
 
-  const defaultProvider = configuredValue(
-    config.default_provider,
-    declared.default_provider,
-  );
+  const defaultProvider = configuredValue(config.default_provider, declared.default_provider);
   const outputDir = configuredValue(config.output_dir, declared.output_dir);
   const views = Object.entries(config.providers).map(([name, entry]) => ({
     name,
@@ -1202,7 +1211,7 @@ function runConfigShow(flags: { json?: boolean }): void {
 
   if (views.length === 0) {
     lines.push(
-      "  (none; run \"mediagen config add <name> --api-type <openai|dashscope|ark|minimax> --base-url <origin> --model <id>\")",
+      '  (none; run "mediagen config add <name> --api-type <openai|dashscope|ark|minimax> --base-url <origin> --model <id>")',
     );
   }
 
@@ -1277,9 +1286,7 @@ function configuredValue(value: string, declared: unknown): ConfiguredValue {
 
 function buildProviderView(name: string, entry: ProviderEntry): ProviderView {
   const missing: string[] = [];
-  const fields: Partial<
-    Record<"api_type" | "base_url" | "api_key_env", ConfiguredValue>
-  > = {};
+  const fields: Partial<Record<"api_type" | "base_url" | "api_key_env", ConfiguredValue>> = {};
 
   for (const key of ["api_type", "base_url", "api_key_env"] as const) {
     const value = entry[key];

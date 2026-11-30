@@ -1,11 +1,5 @@
 import { ConfigError } from "../errors.js";
-import type {
-  AsyncTaskAdapter,
-  Dialect,
-  DialectAdapters,
-  Task,
-  TaskAdapter,
-} from "../types.js";
+import type { AsyncTaskAdapter, Dialect, DialectAdapters, Task, TaskAdapter } from "../types.js";
 import { ArkDialect, ArkVideoDialect } from "./ark.js";
 import { DashscopeDialect } from "./dashscope.js";
 import { MinimaxVideoDialect } from "./minimax.js";
@@ -43,15 +37,10 @@ export function getAdapter(apiType: Dialect, task: "image"): TaskAdapter;
 export function getAdapter(apiType: Dialect, task: "video"): AsyncTaskAdapter;
 /** The task comes from a variable (resolveSelection, callApi) and needs no assertion at the call site. */
 export function getAdapter(apiType: Dialect, task: Task): TaskAdapter | AsyncTaskAdapter;
-export function getAdapter(
-  apiType: Dialect,
-  task: Task,
-): TaskAdapter | AsyncTaskAdapter {
+export function getAdapter(apiType: Dialect, task: Task): TaskAdapter | AsyncTaskAdapter {
   if (!Object.hasOwn(DIALECTS, apiType)) {
     const allowed = Object.keys(DIALECTS).join(", ");
-    throw new ConfigError(
-      `unknown api_type "${String(apiType)}"; expected one of: ${allowed}`,
-    );
+    throw new ConfigError(`unknown api_type "${String(apiType)}"; expected one of: ${allowed}`);
   }
 
   const adapters = DIALECTS[apiType];

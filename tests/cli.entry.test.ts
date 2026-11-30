@@ -194,9 +194,9 @@ describe("packaged entry point", () => {
   });
 
   it("is the file package.json publishes as the mediagen binary", () => {
-    const pkg = JSON.parse(
-      fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"),
-    ) as { bin: Record<string, string> };
+    const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8")) as {
+      bin: Record<string, string>;
+    };
 
     expect(pkg.bin.mediagen).toBe("./dist/cli.js");
     expect(path.resolve(repoRoot, pkg.bin.mediagen)).toBe(entry);

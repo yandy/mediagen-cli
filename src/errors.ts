@@ -56,7 +56,9 @@ function textOf(error: unknown): string {
 }
 
 function fieldsOf(error: unknown): Record<string, unknown> | undefined {
-  return typeof error === "object" && error !== null ? (error as Record<string, unknown>) : undefined;
+  return typeof error === "object" && error !== null
+    ? (error as Record<string, unknown>)
+    : undefined;
 }
 
 /**
@@ -119,6 +121,6 @@ export function unwritableFileMessage(file: string, error: unknown): string {
   const code = fieldsOf(error)?.code;
   return (
     `cannot create ${file} (${typeof code === "string" ? code : "unwritable"}): ` +
-    'point MEDIAGEN_CLI_CONFIG_DIR at a writable directory, or fix the permissions on the directory that holds this file'
+    "point MEDIAGEN_CLI_CONFIG_DIR at a writable directory, or fix the permissions on the directory that holds this file"
   );
 }

@@ -1,10 +1,5 @@
 import { ApiError, UsageError } from "../errors.js";
-import type {
-  ImageRequest,
-  ImageResult,
-  ParsedResponse,
-  TaskAdapter,
-} from "../types.js";
+import type { ImageRequest, ImageResult, ParsedResponse, TaskAdapter } from "../types.js";
 
 /**
  * Fields that only the ark dialect accepts. Receiving one on the openai dialect

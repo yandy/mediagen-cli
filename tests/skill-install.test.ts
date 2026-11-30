@@ -169,7 +169,9 @@ describe("installSkills", () => {
     try {
       const installed = installSkills("~/.claude/skills");
       expect(installed[0]?.path).toBe(path.join(home, ".claude", "skills", "mediagen"));
-      expect(fs.existsSync(path.join(home, ".claude", "skills", "mediagen", "SKILL.md"))).toBe(true);
+      expect(fs.existsSync(path.join(home, ".claude", "skills", "mediagen", "SKILL.md"))).toBe(
+        true,
+      );
     } finally {
       process.env.HOME = previous;
     }
@@ -195,9 +197,7 @@ describe("installSkills", () => {
     const destination = path.join(tempDir, "dest");
     const missing = path.join(tempDir, "no-skills");
 
-    expect(() =>
-      installSkills(destination, { sourceRoot: missing }),
-    ).toThrow(/were not found/);
+    expect(() => installSkills(destination, { sourceRoot: missing })).toThrow(/were not found/);
     expect(fs.existsSync(destination)).toBe(false);
   });
 
@@ -206,9 +206,7 @@ describe("installSkills", () => {
     const empty = path.join(tempDir, "empty-skills");
     fs.mkdirSync(empty, { recursive: true });
 
-    expect(() =>
-      installSkills(destination, { sourceRoot: empty }),
-    ).toThrow(/no skills were found/);
+    expect(() => installSkills(destination, { sourceRoot: empty })).toThrow(/no skills were found/);
     expect(fs.existsSync(destination)).toBe(false);
   });
 

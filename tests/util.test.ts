@@ -147,9 +147,7 @@ describe("nowStamp", () => {
 
 describe("slugModel", () => {
   it("leaves an already-slugged model untouched", () => {
-    expect(slugModel("doubao-seedream-5-0-flash-260915")).toBe(
-      "doubao-seedream-5-0-flash-260915",
-    );
+    expect(slugModel("doubao-seedream-5-0-flash-260915")).toBe("doubao-seedream-5-0-flash-260915");
   });
 
   it("lowercases and collapses non-alphanumerics to single dashes", () => {

@@ -48,8 +48,12 @@ describe("minimax video request", () => {
   });
 
   it("upper-cases the resolution on the wire and keeps what the caller set", () => {
-    expect(buildMinimaxVideoRequest({ model: "m", prompt: "p", resolution: "2k" }).resolution).toBe("2K");
-    expect(buildMinimaxVideoRequest({ model: "m", prompt: "p", resolution: "768p" }).resolution).toBe("768P");
+    expect(buildMinimaxVideoRequest({ model: "m", prompt: "p", resolution: "2k" }).resolution).toBe(
+      "2K",
+    );
+    expect(
+      buildMinimaxVideoRequest({ model: "m", prompt: "p", resolution: "768p" }).resolution,
+    ).toBe("768P");
 
     const body = buildMinimaxVideoRequest({ model: "m", prompt: "p", duration: 10, ratio: "9:16" });
     expect(body).toMatchObject({ duration: 10, ratio: "9:16" });
@@ -82,9 +86,12 @@ describe("minimax task id and polling", () => {
     expect(taskIdFromMinimax({ task_id: "424010985738629" })).toBe("424010985738629");
   });
 
-  it.each([[null], [{}], [{ task_id: "" }], [{ id: "x" }]])("rejects the malformed create body %j", (body) => {
-    expect(() => taskIdFromMinimax(body)).toThrow(ApiError);
-  });
+  it.each([[null], [{}], [{ task_id: "" }], [{ id: "x" }]])(
+    "rejects the malformed create body %j",
+    (body) => {
+      expect(() => taskIdFromMinimax(body)).toThrow(ApiError);
+    },
+  );
 
   it("queries under its own prefix, which the create path does not share", () => {
     expect(MinimaxVideoDialect.createPath).toBe("/v2/video_generation");
@@ -145,7 +152,9 @@ describe("minimax task id and polling", () => {
       failure: { message: "minimax reported no message" },
     });
     expect(
-      minimaxPollOutcome({ task: { status: "failed", error: { type: "server_error", message: "  " } } }),
+      minimaxPollOutcome({
+        task: { status: "failed", error: { type: "server_error", message: "  " } },
+      }),
     ).toEqual({
       state: "failed",
       failure: { code: "server_error", message: "minimax reported no message" },
@@ -164,13 +173,18 @@ describe("minimax task id and polling", () => {
 describe("the minimax error envelope", () => {
   it("reads the category and the message from {type:'error', error:{…}}", () => {
     expect(
-      parseMinimaxError({ type: "error", error: { type: "bad_request_error", message: "invalid params (2013)" } }),
+      parseMinimaxError({
+        type: "error",
+        error: { type: "bad_request_error", message: "invalid params (2013)" },
+      }),
     ).toEqual({ code: "bad_request_error", message: "invalid params (2013)" });
   });
 
   it("ignores anything that is not that envelope", () => {
     expect(parseMinimaxError({ error: { code: "X", message: "y" } })).toBeUndefined();
-    expect(parseMinimaxError({ type: "error", error: { type: "t", message: "  " } })).toBeUndefined();
+    expect(
+      parseMinimaxError({ type: "error", error: { type: "t", message: "  " } }),
+    ).toBeUndefined();
     expect(parseMinimaxError({})).toBeUndefined();
   });
 });

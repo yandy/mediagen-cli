@@ -360,7 +360,10 @@ describe("ArkDialect", () => {
 describe("ark video request", () => {
   it("sends a text item alone for text-to-video", () => {
     const body = buildArkVideoRequest({ model: "doubao-seedance-1-0-pro-250528", prompt: "a cat" });
-    expect(body).toEqual({ model: "doubao-seedance-1-0-pro-250528", content: [{ type: "text", text: "a cat" }] });
+    expect(body).toEqual({
+      model: "doubao-seedance-1-0-pro-250528",
+      content: [{ type: "text", text: "a cat" }],
+    });
   });
 
   it("appends the first frame after the text with role first_frame", () => {
@@ -373,16 +376,36 @@ describe("ark video request", () => {
 
   it("places every scalar and omits the ones the caller did not set", () => {
     const body = buildArkVideoRequest({
-      model: "m", prompt: "p", resolution: "720p", ratio: "16:9", duration: 5,
-      seed: 11, watermark: true, generate_audio: false, output_format: "mov",
+      model: "m",
+      prompt: "p",
+      resolution: "720p",
+      ratio: "16:9",
+      duration: 5,
+      seed: 11,
+      watermark: true,
+      generate_audio: false,
+      output_format: "mov",
     });
     expect(body).toMatchObject({
-      resolution: "720p", ratio: "16:9", duration: 5, seed: 11,
-      watermark: true, generate_audio: false, output_format: "mov",
+      resolution: "720p",
+      ratio: "16:9",
+      duration: 5,
+      seed: 11,
+      watermark: true,
+      generate_audio: false,
+      output_format: "mov",
     });
-    expect(Object.keys(body).sort()).toEqual(
-      ["content", "duration", "generate_audio", "model", "output_format", "ratio", "resolution", "seed", "watermark"],
-    );
+    expect(Object.keys(body).sort()).toEqual([
+      "content",
+      "duration",
+      "generate_audio",
+      "model",
+      "output_format",
+      "ratio",
+      "resolution",
+      "seed",
+      "watermark",
+    ]);
   });
 });
 
@@ -391,16 +414,22 @@ describe("ark video task id and polling", () => {
     expect(taskIdFromArk({ id: "cgt-1" })).toBe("cgt-1");
   });
 
-  it.each([[null], [{}], [{ id: "" }], [{ id: 7 }]])("rejects the malformed create body %j", (body) => {
-    expect(() => taskIdFromArk(body)).toThrow(ApiError);
-  });
+  it.each([[null], [{}], [{ id: "" }], [{ id: 7 }]])(
+    "rejects the malformed create body %j",
+    (body) => {
+      expect(() => taskIdFromArk(body)).toThrow(ApiError);
+    },
+  );
 
   it("polls the same collection with the id appended", () => {
     expect(arkPollPath("cgt-1")).toBe("/api/v3/contents/generations/tasks/cgt-1");
     expect(arkPollPath("a/b")).toBe("/api/v3/contents/generations/tasks/a%2Fb");
   });
 
-  it.each([["queued", "pending"], ["running", "running"]])("maps %s to %s", (status, state) => {
+  it.each([
+    ["queued", "pending"],
+    ["running", "running"],
+  ])("maps %s to %s", (status, state) => {
     expect(arkPollOutcome({ status }).state).toBe(state);
   });
 
@@ -409,18 +438,35 @@ describe("ark video task id and polling", () => {
       status: "succeeded",
       model: "doubao-seedance-2-0-260128",
       content: { video_url: "https://x/v.mp4" },
-      duration: 5, resolution: "720p", ratio: "16:9", output_format: "mp4",
+      duration: 5,
+      resolution: "720p",
+      ratio: "16:9",
+      output_format: "mp4",
       usage: { completion_tokens: 108900 },
     });
-    expect(outcome).toEqual({ state: "succeeded", result: {
-      url: "https://x/v.mp4", model: "doubao-seedance-2-0-260128", duration: 5,
-      resolution: "720p", ratio: "16:9", format: "mp4", usage: { completion_tokens: 108900 },
-    }});
+    expect(outcome).toEqual({
+      state: "succeeded",
+      result: {
+        url: "https://x/v.mp4",
+        model: "doubao-seedance-2-0-260128",
+        duration: 5,
+        resolution: "720p",
+        ratio: "16:9",
+        format: "mp4",
+        usage: { completion_tokens: 108900 },
+      },
+    });
   });
 
   it("reports failed with the vendor code", () => {
-    const outcome = arkPollOutcome({ status: "failed", error: { code: "OutputVideoSensitiveContentDetected", message: "blocked" } });
-    expect(outcome).toEqual({ state: "failed", failure: { code: "OutputVideoSensitiveContentDetected", message: "blocked" } });
+    const outcome = arkPollOutcome({
+      status: "failed",
+      error: { code: "OutputVideoSensitiveContentDetected", message: "blocked" },
+    });
+    expect(outcome).toEqual({
+      state: "failed",
+      failure: { code: "OutputVideoSensitiveContentDetected", message: "blocked" },
+    });
   });
 
   it.each(["cancelled", "expired"])("reports %s as a terminal failure naming it", (status) => {
