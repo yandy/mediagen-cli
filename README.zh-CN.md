@@ -245,9 +245,13 @@ OpenAI 兼容端点（`compatible-mode`）只在业务空间专属域名上提�
 ```bash
 pnpm install
 pnpm build    # tsc -> dist/，无打包器
-pnpm test     # vitest，完全离线：所有地方的 fetch 都被打桩
+pnpm lint     # biome：格式 + 规则，不自动修
+pnpm test     # 先构建 dist/，再跑 vitest，完全离线：所有地方的 fetch 都被打桩
 pnpm dev image generate --help
 ```
+
+`pnpm run dev:build`（`tsc -w`）和 `pnpm run dev:run`（`node --watch dist/cli.js`）是两个
+终端的开发循环；会写文件的只有 `pnpm run format`。
 
 本仓库使用 pnpm，版本由 `package.json` 的 `packageManager` 钉住（对齐安装：
 `npm i -g pnpm@12`）。

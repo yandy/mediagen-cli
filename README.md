@@ -271,9 +271,13 @@ the budget, and the download has its own 600 s and is not counted against it.
 ```bash
 pnpm install
 pnpm build    # tsc -> dist/, no bundler
-pnpm test     # vitest, fully offline: fetch is stubbed everywhere
+pnpm lint     # biome: format + rules, no autofix
+pnpm test     # builds dist/, then vitest, fully offline: fetch is stubbed everywhere
 pnpm dev image generate --help
 ```
+
+`pnpm run dev:build` (`tsc -w`) and `pnpm run dev:run` (`node --watch dist/cli.js`) are the
+two-terminal loop; `pnpm run format` is the only command that writes formatting.
 
 This repo uses pnpm, pinned by `packageManager` in `package.json` (`npm i -g pnpm@12` to
 match).

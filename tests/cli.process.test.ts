@@ -84,14 +84,28 @@ afterEach(() => {
   fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
-/** Runs the bin the way a shell would find it: no `node` prefix. */
+/**
+ * Runs the bin the way an installer's launcher does.
+ *
+ * POSIX: `node <bin>` — argv[1] is still the symlink, so the realpath guard sees exactly
+ * what `npm i -g` hands it. Not `./bin` with no interpreter: the artifact ships 0644 and
+ * the exec bit is the installer's business (npm chmods the linked target; pnpm's `.bin`
+ * entry is a shim that names `node` itself), so asserting it here would be asserting npm.
+ * Windows: cmd.exe runs the `.cmd` shim, which names the interpreter.
+ */
 function runBin(args: string[]): SpawnSyncReturns<string> {
-  // A .cmd is not an executable image, so Windows spawns it through cmd.exe.
-  return spawnSync(bin, args, {
+  if (isWindows) {
+    return spawnSync(bin, args, {
+      env,
+      encoding: "utf8",
+      timeout: SPAWN_TIMEOUT_MS,
+      shell: true,
+    });
+  }
+  return spawnSync(process.execPath, [bin, ...args], {
     env,
     encoding: "utf8",
     timeout: SPAWN_TIMEOUT_MS,
-    shell: isWindows,
   });
 }
 

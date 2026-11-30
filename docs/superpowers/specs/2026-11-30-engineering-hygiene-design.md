@@ -106,7 +106,9 @@ runs when invoked through a symlink (the `import.meta.url` vs `process.argv[1]` 
 it and an installed CLI exits 0 printing nothing), a non-zero exit code propagates, and
 `--version` reads the `package.json` beside `dist/cli.js`, and importing the module does not
 run `main()` (the guard that makes the 600-test in-process suite safe — behaviour, not an
-artifact claim). They must spawn a process, and
+artifact claim). POSIX spawns them as `node <bin>`, not `./bin`: argv[1] is still the
+symlink, so the guard sees what `npm i -g` hands it, while the exec bit stays the
+installer's business and nothing here asserts it. They must spawn a process, and
 `dist/` is the only spawnable form of this program. `dist/` is the vehicle there, not the
 subject.
 

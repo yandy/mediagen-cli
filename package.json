@@ -34,13 +34,16 @@
   },
   "packageManager": "pnpm@12.23.0",
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "pnpm run clean && tsc -p tsconfig.build.json",
     "lint": "biome check",
     "format": "biome check --write",
     "typecheck": "tsc --noEmit",
     "pretest": "pnpm run build",
     "test": "vitest run",
-    "dev": "node scripts/build.mjs && node dist/cli.js",
+    "dev": "pnpm run build && node dist/cli.js",
+    "dev:build": "tsc -w -p tsconfig.build.json",
+    "dev:run": "node --watch dist/cli.js",
     "prepack": "pnpm run build"
   },
   "repository": {
