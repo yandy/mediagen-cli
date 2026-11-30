@@ -1,0 +1,5 @@
+# biome writes LF and `biome check` compares against what is on disk, so a checkout that
+# materialises CRLF fails lint on every file (measured: windows-latest, 49 errors, all of
+# them line endings). Normalising to LF in the working tree on every platform is what
+# keeps `pnpm run lint` meaningful on Windows.
+* text=auto eol=lf
