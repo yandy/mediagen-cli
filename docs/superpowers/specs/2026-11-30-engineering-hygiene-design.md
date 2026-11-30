@@ -59,9 +59,19 @@ Policy, because the rule set matters more than the tool:
   of 80, 1661 lines are rewritten for no reader's benefit; at 100 the diff is the lines that
   genuinely need it. Biome cannot reflow comments or string literals, so the 368-column line
   in `tests/cli.test.ts` stays long either way.
-- `linter.recommended` on. **No** `assist.organizeImports` here: reordering imports across 20
+- `linter.rules.preset: "recommended"` on (`biome migrate` renamed it; `recommended: true`
+  is deprecated in 2.6). **No** `assist.organizeImports` here: reordering imports across 20
   test files is a different kind of edit and does not belong in a commit whose diff is
   already mechanical.
+- **`biome.json` cannot carry comments** (it is parsed as strict JSON, verified), so the two
+  rule exceptions this change needs are recorded here instead, in `overrides`:
+  - `src/http.ts` + `tests/http.test.ts` → `suspicious/noControlCharactersInRegex: off`.
+    That module exists to strip ANSI CSI/OSC and C0/DEL/C1 bytes; its regexes are made of
+    control escapes on purpose, and the tests assert those same bytes are gone from echoed
+    strings. The rule would be fighting the module's reason to exist.
+  - `tests/skill-install.test.ts` → `style/noNonNullAssertion: off`. `installed[0]!` follows
+    `expect(installed).toHaveLength(1)`; a null there fails the same test on the next line,
+    as a TypeError instead of an assertion message, which is the whole of what `!` buys.
 - `vcs.useIgnoreFile: true`, so `dist/` and `.worktrees/` are never scanned.
 - **Precedence, so the builder does not guess:** a recommended rule that fires on existing
   code gets (a) the trivial, behaviour-preserving fix in this commit, or (b) `off` in
