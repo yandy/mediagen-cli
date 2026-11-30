@@ -164,7 +164,10 @@ describe("installSkills", () => {
     const home = path.join(tempDir, "home");
     fs.mkdirSync(home, { recursive: true });
     const previous = process.env.HOME;
+    const previousProfile = process.env.USERPROFILE;
+    // Both: the product asks os.homedir(), which reads USERPROFILE on Windows.
     process.env.HOME = home;
+    process.env.USERPROFILE = home;
 
     try {
       const installed = installSkills("~/.claude/skills");
@@ -174,6 +177,7 @@ describe("installSkills", () => {
       );
     } finally {
       process.env.HOME = previous;
+      process.env.USERPROFILE = previousProfile;
     }
   });
 
@@ -210,24 +214,31 @@ describe("installSkills", () => {
     expect(fs.existsSync(destination)).toBe(false);
   });
 
-  it("refuses an existing destination it cannot write to", () => {
-    const sealed = path.join(tempDir, "sealed");
-    fs.mkdirSync(sealed);
-    fs.chmodSync(sealed, 0o555);
+  // chmod 0555 stops writes on POSIX; on Windows it only clears a read-only flag on files,
+  // so the directory stays writable and the refusal never happens.
+  it.skipIf(process.platform === "win32")(
+    "refuses an existing destination it cannot write to",
+    () => {
+      const sealed = path.join(tempDir, "sealed");
+      fs.mkdirSync(sealed);
+      fs.chmodSync(sealed, 0o555);
 
-    try {
-      expect(() => installSkills(sealed)).toThrow(/cannot write to the skills directory/);
-    } finally {
-      fs.chmodSync(sealed, 0o755);
-    }
-  });
+      try {
+        expect(() => installSkills(sealed)).toThrow(/cannot write to the skills directory/);
+      } finally {
+        fs.chmodSync(sealed, 0o755);
+      }
+    },
+  );
 
   it("expands a bare ~ and leaves a ~user form alone", () => {
     const home = path.join(tempDir, "home2");
     fs.mkdirSync(home, { recursive: true });
     const previousHome = process.env.HOME;
+    const previousProfile = process.env.USERPROFILE;
     const previousCwd = process.cwd();
     process.env.HOME = home;
+    process.env.USERPROFILE = home;
     process.chdir(tempDir);
 
     try {
@@ -238,6 +249,7 @@ describe("installSkills", () => {
     } finally {
       process.chdir(previousCwd);
       process.env.HOME = previousHome;
+      process.env.USERPROFILE = previousProfile;
     }
   });
 

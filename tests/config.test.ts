@@ -75,7 +75,9 @@ describe("configDir", () => {
     delete process.env.MEDIAGEN_CLI_CONFIG_DIR;
     delete process.env.XDG_CONFIG_HOME;
     const home = path.join(tempDir, "home");
+    // Both: the product asks os.homedir(), which reads USERPROFILE on Windows.
     process.env.HOME = home;
+    process.env.USERPROFILE = home;
 
     expect(configDir()).toBe(path.join(home, ".config", "mediagen"));
   });

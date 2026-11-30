@@ -65,8 +65,12 @@ beforeEach(() => {
   fs.mkdirSync(path.dirname(bin), { recursive: true });
   if (isWindows) {
     // What npm writes on Windows: a .cmd shim whose target is relative to the shim itself.
-    const hop = path.relative(path.dirname(bin), entry).split(path.sep).join("\\");
-    fs.writeFileSync(bin, `@node "%~dp0${hop}" %*\r\n`);
+    // Across drives there is no relative path — GitHub's windows runners check the repo out
+    // on D: with TEMP on C: — and npm never meets that case, because node_modules always
+    // sits beside the package. Absolute then, relative whenever it exists.
+    const hop = path.relative(path.dirname(bin), entry);
+    const target = path.isAbsolute(hop) ? hop : `%~dp0${hop.split(path.sep).join("\\")}`;
+    fs.writeFileSync(bin, `@node "${target}" %*\r\n`);
   } else {
     // What npm writes on POSIX: a symlink to the file `bin.mediagen` names.
     fs.symlinkSync(entry, bin);

@@ -16,6 +16,10 @@ import { afterAll } from "vitest";
  */
 const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "mediagen-test-home-"));
 process.env.HOME = sandbox;
+// `os.homedir()` reads USERPROFILE on Windows and HOME elsewhere, so both have to move or
+// the isolation holds on one platform and silently reads the developer's real profile on
+// the other. Found by the first windows-latest run: five test files, ~15 tests.
+process.env.USERPROFILE = sandbox;
 process.env.XDG_CONFIG_HOME = path.join(sandbox, "xdg");
 process.env.MEDIAGEN_CLI_CONFIG_DIR = path.join(sandbox, "mediagen");
 process.env.MEDIAGEN_CLI_STATE_DIR = path.join(sandbox, "mediagen-state");

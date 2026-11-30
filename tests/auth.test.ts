@@ -100,7 +100,9 @@ describe("authPath", () => {
     delete process.env.MEDIAGEN_CLI_STATE_DIR;
     delete process.env.XDG_STATE_HOME;
     const home = path.join(tempDir, "home");
+    // Both: the product asks os.homedir(), which reads USERPROFILE on Windows.
     process.env.HOME = home;
+    process.env.USERPROFILE = home;
 
     expect(authPath()).toBe(path.join(home, ".local", "state", "mediagen", "auth.json"));
   });
@@ -184,22 +186,30 @@ describe("loadAuth", () => {
 });
 
 describe("saveApiKey", () => {
-  it("writes auth.json with mode 0600 and stores the key", () => {
-    saveApiKey("qwen", "sk-qwen-1234");
+  // Windows has no POSIX mode bits: chmod there only toggles a read-only flag, so the
+  // 0600/0700 assertions are POSIX-only by nature, not by oversight.
+  it.skipIf(process.platform === "win32")(
+    "writes auth.json with mode 0600 and stores the key",
+    () => {
+      saveApiKey("qwen", "sk-qwen-1234");
 
-    expect(fs.statSync(authPath()).mode & 0o777).toBe(0o600);
-    expect(loadAuth().providers.qwen).toEqual({ api_key: "sk-qwen-1234" });
-  });
+      expect(fs.statSync(authPath()).mode & 0o777).toBe(0o600);
+      expect(loadAuth().providers.qwen).toEqual({ api_key: "sk-qwen-1234" });
+    },
+  );
 
-  it("creates the state dir with mode 0700 and the key file with 0600", () => {
-    const nested = path.join(tempDir, "nested", "state");
-    process.env.MEDIAGEN_CLI_STATE_DIR = nested;
+  it.skipIf(process.platform === "win32")(
+    "creates the state dir with mode 0700 and the key file with 0600",
+    () => {
+      const nested = path.join(tempDir, "nested", "state");
+      process.env.MEDIAGEN_CLI_STATE_DIR = nested;
 
-    saveApiKey("qwen", "sk-qwen-1234");
+      saveApiKey("qwen", "sk-qwen-1234");
 
-    expect(fs.statSync(nested).mode & 0o777).toBe(0o700);
-    expect(fs.statSync(path.join(nested, "auth.json")).mode & 0o777).toBe(0o600);
-  });
+      expect(fs.statSync(nested).mode & 0o777).toBe(0o700);
+      expect(fs.statSync(path.join(nested, "auth.json")).mode & 0o777).toBe(0o600);
+    },
+  );
 
   it("preserves keys for other providers", () => {
     saveApiKey("qwen", "sk-qwen-1234");

@@ -20,7 +20,10 @@ describe("test sandbox", () => {
     expect(path.dirname(authPath())).not.toBe(configDir());
   });
 
-  it("redirects HOME, so os.homedir() never names the real home", () => {
-    expect(os.homedir()).not.toBe(os.userInfo().homedir);
+  it("redirects the home directory into the sandbox", () => {
+    // Not `!== os.userInfo().homedir`: on Windows both read USERPROFILE, so moving one moves
+    // the other and the comparison is vacuous. What matters is that homedir() is inside the
+    // throwaway directory.
+    expect(os.homedir().startsWith(os.tmpdir())).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, ConfigError, UsageError } from "../src/errors.js";
 import { resolveOutDir, runGenerate, validateSize, type GenerateOptions } from "../src/generate.js";
+import { tomlBasicString } from "../src/toml.js";
 import type { Dialect, ImageResult } from "../src/types.js";
 
 const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01]);
@@ -798,7 +799,9 @@ models = ["some-model"]
   it("prefers --out-dir over the configured output_dir", async () => {
     const fromConfig = path.join(tempDir, "from-config");
     const fromFlag = path.join(tempDir, "from-flag");
-    writeConfigFor(`output_dir = "${fromConfig}"`);
+    // tomlBasicString, not a template literal: a Windows path is full of backslashes, which
+    // a TOML basic string reads as escapes (`C:\Users` is an invalid \U sequence).
+    writeConfigFor(`output_dir = ${tomlBasicString(fromConfig)}`);
     stubFetch(() => apiResponse([imageItem("dir")]));
 
     const result = await runGenerate("a cat", options({ outDir: fromFlag }), QWEN_ENV);
@@ -809,7 +812,7 @@ models = ["some-model"]
 
   it("falls back to the configured output_dir when --out-dir is absent", async () => {
     const fromConfig = path.join(tempDir, "from-config");
-    writeConfigFor(`output_dir = "${fromConfig}"`);
+    writeConfigFor(`output_dir = ${tomlBasicString(fromConfig)}`);
     stubFetch(() => apiResponse([imageItem("dir")]));
 
     const result = await runGenerate("a cat", options({ outDir: undefined }), QWEN_ENV);

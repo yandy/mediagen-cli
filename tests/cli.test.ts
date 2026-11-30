@@ -2217,8 +2217,11 @@ describe("video generate", () => {
 
     expect(result.code).toBe(0);
     // Exact: a note leaking onto stdout, or a second line of any kind, must fail here.
+    // Built from `path.sep` rather than a hard-coded `/`: a Windows path is absolute too.
     expect(result.stdout.trim()).toMatch(
-      /^\/.*volcengine-doubao-seedance-1-0-pro-250528-.*-0\.mp4$/,
+      new RegExp(
+        `^${path.sep === "\\" ? "[A-Za-z]:\\\\" : "/"}.*volcengine-doubao-seedance-1-0-pro-250528-.*-0\\.mp4$`,
+      ),
     );
     expect(result.stdout).not.toContain("note:");
     expect(result.stderr).toContain("cgt-1");
