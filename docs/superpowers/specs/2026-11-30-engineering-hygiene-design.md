@@ -244,7 +244,8 @@ Target layout — by subject, not by layer:
 | `src/commands/image.ts` | `addImageOptions`, `imageHelpText`, `runImage`, `toGenerateOptions`, `collectImage`, `registerImage(program, deps)` | ~330 lines |
 | `src/commands/video.ts` | `videoHelpText`, `videoStatusHelpText`, `addVideoOptions`, `toVideoOptions`, `runVideo`, `runVideoStatusCommand`, `registerVideo(program, deps)` | ~340 lines |
 | `src/commands/auth.ts` | `runLogin`, `runLogout`, `runAuthStatus`, `resolveLoginKey`, `readSecretFromTerminal`, `describeKeySource`, `assertKnownProvider` | ~200 lines |
-| `src/commands/config.ts` | `runConfigShow`, `runConfigPath`, `runConfigAdd`, the `config add` flag parsing | ~150 lines |
+| `src/commands/config.ts` | `runConfigShow`, `runConfigPath`, and the views they print (`show`, `buildProviderView`, `keyStatus`, `originBaseUrl`, …) | ~350 |
+| `src/commands/config-add.ts` | `runConfigAdd`, `ConfigAddFlags`, and the TOML-rewrite helpers that keep the file faithful (`appendProviderTable`, `assertFaithfulRewrite`, `tableAt`, `isPreserved`, `sameInstant`) | ~275 |
 | `src/commands/skills.ts` | `runSkillsInstall` | ~60 lines |
 | `src/commands/flags.ts` | `parseBool`, `parseInteger`, `parseChoice`, `collectImage` if shared | ~60 lines |
 
