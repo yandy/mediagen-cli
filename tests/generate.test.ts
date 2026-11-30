@@ -269,30 +269,44 @@ describe("validateSize", () => {
 });
 
 describe("resolveOutDir", () => {
+  /*
+   * Built from the root the platform actually has. A literal "/flag/out" is absolute on
+   * POSIX only: on Windows `path.resolve` makes it the drive-relative "D:\\flag\\out",
+   * which is why these five tests failed the first time the suite ran there.
+   */
+  const root = path.parse(process.cwd()).root;
+  const at = (...parts: string[]): string => path.join(root, ...parts);
+  const FLAG = at("flag", "out");
+  const CONFIG = at("config", "out");
+  const CWD = at("cwd");
+  const HOME = at("home", "u");
+
   it("prefers the flag over the config value and the cwd", () => {
-    expect(resolveOutDir("/flag/out", "/config/out", "/cwd", "/home/u")).toBe("/flag/out");
+    expect(resolveOutDir(FLAG, CONFIG, CWD, HOME)).toBe(FLAG);
   });
 
   it("falls back to the config value, then to the cwd", () => {
-    expect(resolveOutDir(undefined, "/config/out", "/cwd", "/home/u")).toBe("/config/out");
-    expect(resolveOutDir(undefined, undefined, "/cwd", "/home/u")).toBe("/cwd");
+    expect(resolveOutDir(undefined, CONFIG, CWD, HOME)).toBe(CONFIG);
+    expect(resolveOutDir(undefined, undefined, CWD, HOME)).toBe(CWD);
   });
 
   it("resolves a relative directory against the cwd", () => {
-    expect(resolveOutDir("media-out", undefined, "/cwd", "/home/u")).toBe("/cwd/media-out");
-    expect(resolveOutDir("./nested/out", undefined, "/cwd", "/home/u")).toBe("/cwd/nested/out");
+    expect(resolveOutDir("media-out", undefined, CWD, HOME)).toBe(path.join(CWD, "media-out"));
+    expect(resolveOutDir("./nested/out", undefined, CWD, HOME)).toBe(
+      path.join(CWD, "nested", "out"),
+    );
   });
 
   it("expands a leading ~ to the home directory", () => {
-    expect(resolveOutDir("~/media-out", undefined, "/cwd", "/home/u")).toBe("/home/u/media-out");
-    expect(resolveOutDir("~", undefined, "/cwd", "/home/u")).toBe("/home/u");
-    expect(resolveOutDir(undefined, "~/from-config", "/cwd", "/home/u")).toBe(
-      "/home/u/from-config",
+    expect(resolveOutDir("~/media-out", undefined, CWD, HOME)).toBe(path.join(HOME, "media-out"));
+    expect(resolveOutDir("~", undefined, CWD, HOME)).toBe(HOME);
+    expect(resolveOutDir(undefined, "~/from-config", CWD, HOME)).toBe(
+      path.join(HOME, "from-config"),
     );
   });
 
   it("leaves a ~ that is not a home shorthand alone", () => {
-    expect(resolveOutDir("~other/out", undefined, "/cwd", "/home/u")).toBe("/cwd/~other/out");
+    expect(resolveOutDir("~other/out", undefined, CWD, HOME)).toBe(path.join(CWD, "~other", "out"));
   });
 });
 
